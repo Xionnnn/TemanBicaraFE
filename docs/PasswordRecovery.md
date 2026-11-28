@@ -24,8 +24,19 @@ itself survives API restarts.
 The OTP dialog supports cancellation, code verification, and resend with the
 server-provided cooldown. Controls are disabled during submission and when
 connectivity is unavailable. All requests still handle API/network errors because
-connectivity state is only a hint. Invalid/expired codes stay on the OTP screen;
-an expired reset grant offers a new-code path.
+connectivity state is only a hint. Invalid/expired codes stay on the OTP screen.
+
+Updated November 29, 2026: submitting a new password first checks the reset grant,
+then validates the password and its confirmation if the grant has not expired.
+An expired local grant takes priority even when the password fields are invalid.
+If the local grant has expired or the API returns `reset_expired`, the screen
+displays an inline error, clears both password fields, and disables editing and
+repeat submission. After a two-second delay,
+the app clears the grant and replaces the route with `/forgot-password`, where
+the user can enter their email and request a new OTP. Expiration alone does not
+trigger navigation before submission. The reset screen no longer has a manual
+**Minta kode baru** link. Leaving the screen cancels the pending redirect;
+ordinary password-validation and network errors do not trigger it.
 
 The attached reference supplies the existing light theme, centered OTP dialog,
 cancel/confirm actions, and stacked new-password fields. The layout reuses the
@@ -48,6 +59,12 @@ New-password validation matches registration: 8 to 128 characters, not
 whitespace-only, with matching confirmation.
 
 ## Verification limits
+
+`node --test scripts/password-reset.test.cjs` exercises the reset screen with
+mocked hooks, navigation, API responses, and timers. It covers submission-triggered
+expiration, the delayed return, validation/network failures, success, cancellation
+on leaving, and a late API response after navigation. These checks do not run the
+native UI or a live API.
 
 TypeScript, lint, and platform export validate code and bundling. They do not
 establish native keyboard behavior, screen-reader focus, SMTP delivery, or a full

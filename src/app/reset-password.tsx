@@ -14,26 +14,56 @@ export default function ResetPasswordScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [returningToRecovery, setReturningToRecovery] = useState(false);
   const submitting = useRef(false);
+  const active = useRef(true);
+  const recoveryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => navigation.addListener('blur', () => setPasswordResetGrant(null)),
-    [navigation, setPasswordResetGrant]);
+  useEffect(() => {
+    active.current = true;
+    function stopPendingWork() {
+      active.current = false;
+      if (recoveryTimer.current !== null) {
+        clearTimeout(recoveryTimer.current);
+        recoveryTimer.current = null;
+      }
+    }
+    const unsubscribe = navigation.addListener('blur', () => {
+      stopPendingWork();
+      setPasswordResetGrant(null);
+    });
+    return () => { stopPendingWork(); unsubscribe(); };
+  }, [navigation, setPasswordResetGrant]);
 
   if (!passwordResetGrant && !success) return <Redirect href="/forgot-password" />;
 
+  function returnToRecovery() {
+    if (!active.current || recoveryTimer.current !== null) return;
+    setPassword(''); setConfirmPassword(''); setReturningToRecovery(true);
+    setError('Izin ganti password sudah tidak berlaku. Anda akan kembali ke halaman Lupa Password dalam 2 detik.');
+    recoveryTimer.current = setTimeout(() => {
+      recoveryTimer.current = null;
+      setPasswordResetGrant(null);
+      router.replace('/forgot-password');
+    }, 2000);
+  }
+
   async function submit() {
-    if (submitting.current || !passwordResetGrant) return;
-    if (passwordResetGrant.expiresAt <= Date.now()) { setError('Izin ganti password kedaluwarsa. Minta kode baru.'); return; }
+    if (!active.current || submitting.current || returningToRecovery || success || !passwordResetGrant) return;
+    if (passwordResetGrant.expiresAt <= Date.now()) { returnToRecovery(); return; }
     if (!password.trim() || password.length < 8 || password.length > 128) { setError('Password harus 8–128 karakter dan tidak boleh hanya spasi.'); return; }
     if (password !== confirmPassword) { setError('Konfirmasi password tidak sama.'); return; }
     submitting.current = true; setBusy(true); setError('');
     try {
       await authApi.resetPassword(passwordResetGrant.resetToken, password, confirmPassword);
+      if (!active.current) return;
       setPassword(''); setConfirmPassword(''); setSuccess(true);
     } catch (failure) {
+      if (!active.current) return;
+      if (failure instanceof ApiError && failure.code === 'reset_expired') { returnToRecovery(); return; }
       setPassword(''); setConfirmPassword('');
       setError(failure instanceof ApiError ? failure.message : 'Password belum dapat diganti. Coba lagi.');
-    } finally { submitting.current = false; setBusy(false); }
+    } finally { submitting.current = false; if (active.current) setBusy(false); }
   }
 
   function finish() { setPasswordResetGrant(null); router.replace('/'); }
@@ -41,16 +71,12 @@ export default function ResetPasswordScreen() {
   return <AuthForm>
     <Text accessibilityRole="header" style={styles.success}>Ganti Password</Text>
     <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none"
-      autoComplete="new-password" textContentType="newPassword" maxLength={128} editable={!busy && !success} />
+      autoComplete="new-password" textContentType="newPassword" maxLength={128} editable={!busy && !success && !returningToRecovery} />
     <Field label="Konfirmasi Password" value={confirmPassword} onChangeText={setConfirmPassword}
       secureTextEntry autoCapitalize="none" autoComplete="new-password" textContentType="newPassword"
-      maxLength={128} editable={!busy && !success} onSubmitEditing={() => { void submit(); }} />
+      maxLength={128} editable={!busy && !success && !returningToRecovery} onSubmitEditing={() => { void submit(); }} />
     <Message>{error || (!online ? 'Mengganti password memerlukan koneksi internet.' : '')}</Message>
-    <Action title="Ganti Password" busy={busy} disabled={!online || success} onPress={() => { void submit(); }} />
-    <Pressable accessibilityRole="link" disabled={busy || success} style={styles.link}
-      onPress={() => { setPasswordResetGrant(null); router.replace('/forgot-password'); }}>
-      <Text style={styles.linkText}>Minta kode baru</Text>
-    </Pressable>
+    <Action title="Ganti Password" busy={busy} disabled={!online || success || returningToRecovery} onPress={() => { void submit(); }} />
     <Pressable accessibilityRole="link" disabled={busy || success} style={styles.link} onPress={finish}>
       <Text style={styles.linkText}>Kembali ke Masuk</Text>
     </Pressable>
