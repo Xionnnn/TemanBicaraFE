@@ -23,7 +23,7 @@ export function CatalogAssetGrid({ assets, onCreate, onEdit }: Props) {
     [assets, requestedPage, slots]);
   const entries = useMemo<GridEntry[]>(() => [{ id: 'create-word', name: 'Tambah kata', kind: 'create' }, ...items], [items]);
 
-  return <PecsCardGrid cards={entries}
+  return <PecsCardGrid cards={entries} largeNavigation
     previousLabel="Halaman gambar sebelumnya" nextLabel="Halaman gambar berikutnya" listLabel="Daftar gambar dalam kamus"
     pagination={{ hasPreviousPage: page > 0, hasNextPage: page < totalPages - 1,
       onPreviousPage: () => setRequestedPage(page - 1), onNextPage: () => setRequestedPage(page + 1) }}

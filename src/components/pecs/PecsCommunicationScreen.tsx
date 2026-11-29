@@ -81,6 +81,7 @@ export function PecsCommunicationScreen() {
           categories={MOCK_CATEGORIES}
           selectedCategoryId={selectedCategoryId}
           onSelectCategory={setSelectedCategoryId}
+          largeTabletLandscape
         />
 
         {/* 2x2 Grid of Picture Cards with Up/Down Arrows */}

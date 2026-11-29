@@ -19,6 +19,7 @@ type CategoryBarProps = {
   onSelectCategory: (categoryId: string) => void;
   leadingItem?: ReactNode;
   renderCategoryAccessory?: (category: PecsCategory) => ReactNode;
+  largeTabletLandscape?: boolean;
 };
 
 export function CategoryBar({
@@ -27,6 +28,7 @@ export function CategoryBar({
   onSelectCategory,
   leadingItem,
   renderCategoryAccessory,
+  largeTabletLandscape = false,
 }: CategoryBarProps) {
   const scrollViewRef = useRef<ElementRef<typeof ScrollView>>(null);
   const [scrollX, setScrollX] = useState(0);
@@ -36,9 +38,10 @@ export function CategoryBar({
   const { width, height } = useWindowDimensions();
   const isTablet = width >= 600;
   const isLandscape = width > height;
+  const useLargeCategories = largeTabletLandscape && isTablet && isLandscape;
 
-  const arrowIconSize = isTablet ? 32 : 26;
-  const placeholderSize = isLandscape ? 40 : isTablet ? 54 : 46;
+  const arrowIconSize = useLargeCategories ? 36 : isTablet ? 32 : 26;
+  const placeholderSize = useLargeCategories ? 56 : isLandscape ? 40 : isTablet ? 54 : 46;
 
   const visibleEstimate =
     containerWidth > 0
@@ -94,6 +97,7 @@ export function CategoryBar({
           styles.arrowButton,
           isTablet && styles.arrowButtonTablet,
           isLandscape && styles.arrowButtonLandscape,
+          useLargeCategories && styles.arrowButtonLarge,
           !canGoLeft && styles.arrowDisabled,
           pressed && canGoLeft && styles.pressed,
         ]}
@@ -132,6 +136,7 @@ export function CategoryBar({
                 style={({ pressed }) => [
                   styles.categoryCard,
                   isTablet && styles.categoryCardTablet,
+                  useLargeCategories && styles.categoryCardLarge,
                   renderCategoryAccessory && styles.editableCategory,
                   isSelected && styles.categorySelected,
                   pressed && styles.pressed,
@@ -148,6 +153,7 @@ export function CategoryBar({
                     styles.categoryLabel,
                     isTablet && styles.categoryLabelTablet,
                     isLandscape && styles.categoryLabelLandscape,
+                    useLargeCategories && styles.categoryLabelLarge,
                     isSelected && styles.categoryLabelSelected,
                   ]}
                 >
@@ -172,6 +178,7 @@ export function CategoryBar({
           styles.arrowButton,
           isTablet && styles.arrowButtonTablet,
           isLandscape && styles.arrowButtonLandscape,
+          useLargeCategories && styles.arrowButtonLarge,
           !canGoRight && styles.arrowDisabled,
           pressed && canGoRight && styles.pressed,
         ]}
@@ -216,6 +223,9 @@ const styles = StyleSheet.create({
   arrowButtonLandscape: {
     height: 64,
   },
+  arrowButtonLarge: {
+    height: 88,
+  },
   arrowDisabled: {
     backgroundColor: '#4B5563',
     borderColor: '#374151',
@@ -249,6 +259,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
+  categoryCardLarge: {
+    minWidth: 112,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
   editableCategory: {
     paddingRight: 52,
   },
@@ -270,6 +285,10 @@ const styles = StyleSheet.create({
   },
   categoryLabelLandscape: {
     marginTop: 4,
+  },
+  categoryLabelLarge: {
+    fontSize: 16,
+    marginTop: 6,
   },
   categoryLabelSelected: {
     color: '#FFFFFF',
