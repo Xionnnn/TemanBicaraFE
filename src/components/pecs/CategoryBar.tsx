@@ -131,7 +131,7 @@ export function CategoryBar({
               <PecsPlaceholder
                 size={placeholderSize}
                 lineColor={isSelected ? '#111827' : '#6B7280'}
-                backgroundColor={isSelected ? '#FFFFFF' : '#D1D5DB'}
+                backgroundColor={cat.color}
               />
               <Text
                 numberOfLines={1}
