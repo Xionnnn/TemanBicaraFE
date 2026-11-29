@@ -1,8 +1,11 @@
-import { type ElementRef, useEffect, useRef, useState } from 'react';
+import { Fragment, type ElementRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,9 +16,28 @@ import {
 import { ArrowIcon, PecsPlaceholder } from './PecsIcons';
 import type { PecsCard } from './types';
 
-type PecsCardGridProps = {
-  cards: PecsCard[];
-  onSelectCard: (card: PecsCard) => void;
+export type PecsCardLayout = {
+  width: number;
+  imageSize: number;
+  cardStyle: StyleProp<ViewStyle>;
+  labelStyle: StyleProp<TextStyle>;
+  labelLines: 1 | 2;
+};
+
+type PecsCardGridProps<T> = {
+  cards: T[];
+  onSelectCard?: (card: T) => void;
+  renderCard?: (card: T, layout: PecsCardLayout) => ReactNode;
+  pagination?: {
+    hasPreviousPage: boolean;
+    hasNextPage: boolean;
+    onPreviousPage: () => void;
+    onNextPage: () => void;
+  };
+  previousLabel?: string;
+  nextLabel?: string;
+  listLabel?: string;
+  footer?: ReactNode;
 };
 
 const GRID_VERTICAL_PADDING = 4;
@@ -24,7 +46,9 @@ const LANDSCAPE_CARD_PADDING = 8;
 const LANDSCAPE_LABEL_MARGIN = 6;
 const LANDSCAPE_LABEL_LINE_HEIGHT = 28;
 
-export function PecsCardGrid({ cards, onSelectCard }: PecsCardGridProps) {
+export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'>>({ cards, onSelectCard, renderCard,
+  pagination, previousLabel = 'Kartu sebelumnya', nextLabel = 'Kartu berikutnya',
+  listLabel = 'Daftar kartu PECS', footer }: PecsCardGridProps<T>) {
   const scrollViewRef = useRef<ElementRef<typeof ScrollView>>(null);
   const [scrollY, setScrollY] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
@@ -57,11 +81,20 @@ export function PecsCardGrid({ cards, onSelectCard }: PecsCardGridProps) {
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
   }, [cards]);
 
-  const canGoUp = scrollY > 4;
-  const canGoDown =
+  const canScrollUp = scrollY > 4;
+  const canScrollDown =
     containerHeight > 0
       ? contentHeight > containerHeight + 4 && scrollY < contentHeight - containerHeight - 4
       : cards.length > 4;
+  const canGoUp = canScrollUp || pagination?.hasPreviousPage === true;
+  const canGoDown = canScrollDown || pagination?.hasNextPage === true;
+  const cardLayout: PecsCardLayout = {
+    width: cardWidth,
+    imageSize: placeholderSize,
+    cardStyle: [styles.card, isTablet && styles.cardTablet, isLandscape && styles.cardLandscape, { width: cardWidth }],
+    labelStyle: [styles.cardText, isTablet && styles.cardTextTablet, isLandscape && styles.cardTextLandscape],
+    labelLines: isLandscape ? 2 : 1,
+  };
 
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     setScrollY(event.nativeEvent.contentOffset.y);
@@ -78,6 +111,7 @@ export function PecsCardGrid({ cards, onSelectCard }: PecsCardGridProps) {
 
   const handleUp = () => {
     if (!canGoUp) return;
+    if (!canScrollUp) { pagination?.onPreviousPage(); return; }
     const scrollStep = Math.max(160, containerHeight * 0.75);
     const targetY = Math.max(0, scrollY - scrollStep);
     scrollViewRef.current?.scrollTo({ y: targetY, animated: true });
@@ -85,6 +119,7 @@ export function PecsCardGrid({ cards, onSelectCard }: PecsCardGridProps) {
 
   const handleDown = () => {
     if (!canGoDown) return;
+    if (!canScrollDown) { pagination?.onNextPage(); return; }
     const scrollStep = Math.max(160, containerHeight * 0.75);
     const maxScroll = Math.max(0, contentHeight - containerHeight);
     const targetY = Math.min(maxScroll, scrollY + scrollStep);
@@ -107,7 +142,7 @@ export function PecsCardGrid({ cards, onSelectCard }: PecsCardGridProps) {
       {/* Top Wide Up Arrow */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Kartu sebelumnya"
+        accessibilityLabel={previousLabel}
         accessibilityHint="Menggeser daftar kartu ke atas"
         accessibilityState={{ disabled: !canGoUp }}
         disabled={!canGoUp}
@@ -134,20 +169,19 @@ export function PecsCardGrid({ cards, onSelectCard }: PecsCardGridProps) {
         style={styles.gridScrollView}
         contentContainerStyle={[styles.gridContent, { gap }]}
         accessibilityRole="list"
-        accessibilityLabel="Daftar kartu PECS"
+        accessibilityLabel={listLabel}
       >
-        {cards.map((card) => (
+        {cards.map((card) => renderCard ? (
+          <Fragment key={card.id}>{renderCard(card, cardLayout)}</Fragment>
+        ) : (
           <Pressable
             key={card.id}
             accessibilityRole="button"
             accessibilityLabel={`Pilih kartu ${card.name}`}
             accessibilityHint="Menambahkan kartu ini ke baris kalimat"
-            onPress={() => onSelectCard(card)}
+            onPress={() => onSelectCard?.(card)}
             style={({ pressed }) => [
-              styles.card,
-              isTablet && styles.cardTablet,
-              isLandscape && styles.cardLandscape,
-              { width: cardWidth },
+              cardLayout.cardStyle,
               pressed && styles.cardPressed,
             ]}
           >
@@ -157,9 +191,8 @@ export function PecsCardGrid({ cards, onSelectCard }: PecsCardGridProps) {
               backgroundColor="#F3F4F6"
             />
             <Text
-              numberOfLines={isLandscape ? 2 : 1}
-              style={[styles.cardText, isTablet && styles.cardTextTablet,
-                isLandscape && styles.cardTextLandscape]}
+              numberOfLines={cardLayout.labelLines}
+              style={cardLayout.labelStyle}
             >
               {card.name}
             </Text>
@@ -171,12 +204,13 @@ export function PecsCardGrid({ cards, onSelectCard }: PecsCardGridProps) {
           Array.from({ length: spacerCount }).map((_, i) => (
             <View key={`grid-spacer-${i}`} style={{ width: cardWidth }} />
           ))}
+        {footer}
       </ScrollView>
 
       {/* Bottom Wide Down Arrow */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Kartu berikutnya"
+        accessibilityLabel={nextLabel}
         accessibilityHint="Menggeser daftar kartu ke bawah"
         accessibilityState={{ disabled: !canGoDown }}
         disabled={!canGoDown}

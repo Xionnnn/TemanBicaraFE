@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../auth/AuthProvider';
@@ -18,6 +18,9 @@ import { DictionaryTabBar } from './DictionaryTabBar';
 
 export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
   const router = useRouter();
+  const { width, height } = useWindowDimensions();
+  const isTablet = width >= 600;
+  const isLandscape = width > height;
   const { controller } = useAuth();
   const { state, retry, refresh } = useCatalog(accountId);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -49,20 +52,25 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
-      <View style={styles.header}>
+      <View style={[styles.header, isTablet && styles.headerTablet, isLandscape && styles.headerLandscape]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Kembali ke Beranda"
           onPress={goHome}
-          style={({ pressed }) => [styles.homeButton, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.homeButton, isTablet && styles.homeButtonTablet,
+            isLandscape && styles.homeButtonLandscape, pressed && styles.pressed]}
         >
-          <HomeIcon size={34} color="#111827" />
+          <HomeIcon size={isLandscape ? 32 : isTablet ? 38 : 34} color="#111827" />
         </Pressable>
-        <Text accessibilityRole="header" style={styles.title}>Pengaturan Katalog</Text>
-        <Text style={styles.subtitle}>Ubah gambar dan kumpulan kamus gambar</Text>
+        <View style={styles.heading}>
+          <Text accessibilityRole="header" style={[styles.title, isTablet && styles.titleTablet]}>Pengaturan Katalog</Text>
+          <Text style={styles.subtitle}>Ubah gambar dan kumpulan kamus gambar</Text>
+        </View>
+        <View style={[styles.headerSpacer, isTablet && styles.headerSpacerTablet,
+          isLandscape && styles.headerSpacerLandscape]} />
       </View>
 
-      <ScrollView style={styles.body} contentContainerStyle={styles.catalogContent}>
+      <View style={styles.body}>
         {state.status === 'loading' && (
           <View style={styles.center}>
             <ActivityIndicator color="#FFFFFF" />
@@ -104,7 +112,7 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
             )}
           </>
         )}
-      </ScrollView>
+      </View>
 
       {creating && catalog && selected && (
         <CreateWordModal
@@ -130,17 +138,22 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F3F4F6',
   },
   header: {
+    flexDirection: 'row',
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 20,
+    paddingVertical: 12,
     alignItems: 'center',
-    gap: 4,
+    gap: 12,
   },
+  headerTablet: { paddingHorizontal: 24, paddingVertical: 14 },
+  headerLandscape: { paddingVertical: 6 },
+  heading: { flex: 1, minWidth: 0, gap: 4 },
+  headerSpacer: { width: 68 },
+  headerSpacerTablet: { width: 76 },
+  headerSpacerLandscape: { width: 64 },
   homeButton: {
-    alignSelf: 'flex-start',
     width: 68,
     height: 64,
     borderRadius: 12,
@@ -149,14 +162,16 @@ const styles = StyleSheet.create({
     borderColor: '#D1D5DB',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
   },
+  homeButtonTablet: { width: 76, height: 68, borderRadius: 14 },
+  homeButtonLandscape: { width: 64, height: 56 },
   title: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: '800',
     color: '#111827',
     textAlign: 'center',
   },
+  titleTablet: { fontSize: 24 },
   subtitle: {
     fontSize: 15,
     color: '#4B5563',
@@ -166,7 +181,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#3F4940',
   },
-  catalogContent: { flexGrow: 1 },
   center: {
     flex: 1,
     alignItems: 'center',

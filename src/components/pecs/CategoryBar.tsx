@@ -1,4 +1,4 @@
-import { type ElementRef, useRef, useState } from 'react';
+import { type ElementRef, type ReactNode, useRef, useState } from 'react';
 import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
@@ -17,12 +17,16 @@ type CategoryBarProps = {
   categories: PecsCategory[];
   selectedCategoryId: string;
   onSelectCategory: (categoryId: string) => void;
+  leadingItem?: ReactNode;
+  renderCategoryAccessory?: (category: PecsCategory) => ReactNode;
 };
 
 export function CategoryBar({
   categories,
   selectedCategoryId,
   onSelectCategory,
+  leadingItem,
+  renderCategoryAccessory,
 }: CategoryBarProps) {
   const scrollViewRef = useRef<ElementRef<typeof ScrollView>>(null);
   const [scrollX, setScrollX] = useState(0);
@@ -97,6 +101,8 @@ export function CategoryBar({
         <ArrowIcon direction="left" size={arrowIconSize} color={canGoLeft ? '#111827' : '#9CA3AF'} />
       </Pressable>
 
+      {leadingItem}
+
       {/* Categories Horizontal ScrollView */}
       <ScrollView
         ref={scrollViewRef}
@@ -117,8 +123,8 @@ export function CategoryBar({
         {categories.map((cat) => {
           const isSelected = cat.id === selectedCategoryId;
           return (
+            <View key={cat.id}>
             <Pressable
-              key={cat.id}
               accessibilityRole="tab"
               accessibilityLabel={`Kamus ${cat.name}`}
               accessibilityState={{ selected: isSelected }}
@@ -126,6 +132,7 @@ export function CategoryBar({
               style={({ pressed }) => [
                 styles.categoryCard,
                 isTablet && styles.categoryCardTablet,
+                renderCategoryAccessory && styles.editableCategory,
                 isSelected && styles.categorySelected,
                 pressed && styles.pressed,
               ]}
@@ -147,6 +154,8 @@ export function CategoryBar({
                 {cat.name}
               </Text>
             </Pressable>
+            {renderCategoryAccessory?.(cat)}
+            </View>
           );
         })}
       </ScrollView>
@@ -239,6 +248,9 @@ const styles = StyleSheet.create({
     minWidth: 88,
     paddingHorizontal: 12,
     paddingVertical: 6,
+  },
+  editableCategory: {
+    paddingRight: 52,
   },
   categorySelected: {
     backgroundColor: '#4B5563',
