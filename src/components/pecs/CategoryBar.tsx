@@ -29,11 +29,12 @@ export function CategoryBar({
   const [contentWidth, setContentWidth] = useState(0);
   const [containerWidth, setContainerWidth] = useState(0);
 
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const isTablet = width >= 600;
+  const isLandscape = width > height;
 
   const arrowIconSize = isTablet ? 32 : 26;
-  const placeholderSize = isTablet ? 54 : 46;
+  const placeholderSize = isLandscape ? 40 : isTablet ? 54 : 46;
 
   const visibleEstimate =
     containerWidth > 0
@@ -76,7 +77,7 @@ export function CategoryBar({
   };
 
   return (
-    <View style={[styles.container, isTablet && styles.containerTablet]}>
+    <View style={[styles.container, isTablet && styles.containerTablet, isLandscape && styles.containerLandscape]}>
       {/* Left Paging Arrow */}
       <Pressable
         accessibilityRole="button"
@@ -88,6 +89,7 @@ export function CategoryBar({
         style={({ pressed }) => [
           styles.arrowButton,
           isTablet && styles.arrowButtonTablet,
+          isLandscape && styles.arrowButtonLandscape,
           !canGoLeft && styles.arrowDisabled,
           pressed && canGoLeft && styles.pressed,
         ]}
@@ -138,6 +140,7 @@ export function CategoryBar({
                 style={[
                   styles.categoryLabel,
                   isTablet && styles.categoryLabelTablet,
+                  isLandscape && styles.categoryLabelLandscape,
                   isSelected && styles.categoryLabelSelected,
                 ]}
               >
@@ -159,6 +162,7 @@ export function CategoryBar({
         style={({ pressed }) => [
           styles.arrowButton,
           isTablet && styles.arrowButtonTablet,
+          isLandscape && styles.arrowButtonLandscape,
           !canGoRight && styles.arrowDisabled,
           pressed && canGoRight && styles.pressed,
         ]}
@@ -182,6 +186,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
   },
+  containerLandscape: {
+    paddingVertical: 6,
+  },
   arrowButton: {
     width: 52,
     height: 72,
@@ -196,6 +203,9 @@ const styles = StyleSheet.create({
     width: 60,
     height: 80,
     borderRadius: 10,
+  },
+  arrowButtonLandscape: {
+    height: 64,
   },
   arrowDisabled: {
     backgroundColor: '#4B5563',
@@ -245,6 +255,9 @@ const styles = StyleSheet.create({
   categoryLabelTablet: {
     fontSize: 14,
     marginTop: 6,
+  },
+  categoryLabelLandscape: {
+    marginTop: 4,
   },
   categoryLabelSelected: {
     color: '#FFFFFF',

@@ -18,25 +18,39 @@ type PecsCardGridProps = {
   onSelectCard: (card: PecsCard) => void;
 };
 
+const GRID_VERTICAL_PADDING = 4;
+const CARD_BORDER_WIDTH = 2;
+const LANDSCAPE_CARD_PADDING = 8;
+const LANDSCAPE_LABEL_MARGIN = 6;
+const LANDSCAPE_LABEL_LINE_HEIGHT = 28;
+
 export function PecsCardGrid({ cards, onSelectCard }: PecsCardGridProps) {
   const scrollViewRef = useRef<ElementRef<typeof ScrollView>>(null);
   const [scrollY, setScrollY] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
   const [containerHeight, setContainerHeight] = useState(0);
+  const [containerWidth, setContainerWidth] = useState(0);
 
-  const { width } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const isTablet = width >= 600;
+  const isLandscape = width > height;
   const numColumns = isTablet ? 4 : 2;
 
   // Responsive sizing calculations
   const horizontalPadding = isTablet ? 24 : 16;
   const gap = isTablet ? 16 : 14;
   const totalGaps = (numColumns - 1) * gap;
-  const availableWidth = width - horizontalPadding * 2 - totalGaps;
+  const availableWidth = (containerWidth > 0 ? containerWidth : width - horizontalPadding * 2) - totalGaps;
   const cardWidth = Math.max(80, Math.floor(availableWidth / numColumns));
-  const placeholderSize = Math.min(isTablet ? 135 : 115, Math.floor(cardWidth * 0.7));
+  const landscapeInsets = GRID_VERTICAL_PADDING * 2 + CARD_BORDER_WIDTH * 2 +
+    LANDSCAPE_CARD_PADDING * 2 + LANDSCAPE_LABEL_MARGIN;
+  const landscapeImageHeight = containerHeight > 0
+    ? Math.max(44, Math.floor(containerHeight - landscapeInsets - LANDSCAPE_LABEL_LINE_HEIGHT * fontScale * 2))
+    : 96;
+  const placeholderSize = Math.min(isLandscape ? Math.min(96, landscapeImageHeight) : isTablet ? 135 : 115,
+    Math.floor(cardWidth * 0.7));
 
-  const arrowIconSize = isTablet ? 40 : 36;
+  const arrowIconSize = isLandscape ? 28 : isTablet ? 40 : 36;
 
   // Reset scroll to top whenever the cards list changes (e.g. category changed)
   useEffect(() => {
@@ -59,6 +73,7 @@ export function PecsCardGrid({ cards, onSelectCard }: PecsCardGridProps) {
 
   const handleLayout = (event: LayoutChangeEvent) => {
     setContainerHeight(event.nativeEvent.layout.height);
+    setContainerWidth(event.nativeEvent.layout.width);
   };
 
   const handleUp = () => {
@@ -85,6 +100,7 @@ export function PecsCardGrid({ cards, onSelectCard }: PecsCardGridProps) {
       style={[
         styles.container,
         isTablet && styles.containerTablet,
+        isLandscape && styles.containerLandscape,
         { paddingHorizontal: horizontalPadding },
       ]}
     >
@@ -99,6 +115,7 @@ export function PecsCardGrid({ cards, onSelectCard }: PecsCardGridProps) {
         style={({ pressed }) => [
           styles.wideArrowButton,
           isTablet && styles.wideArrowButtonTablet,
+          isLandscape && styles.wideArrowButtonLandscape,
           !canGoUp && styles.arrowDisabled,
           pressed && canGoUp && styles.pressed,
         ]}
@@ -129,6 +146,7 @@ export function PecsCardGrid({ cards, onSelectCard }: PecsCardGridProps) {
             style={({ pressed }) => [
               styles.card,
               isTablet && styles.cardTablet,
+              isLandscape && styles.cardLandscape,
               { width: cardWidth },
               pressed && styles.cardPressed,
             ]}
@@ -139,8 +157,9 @@ export function PecsCardGrid({ cards, onSelectCard }: PecsCardGridProps) {
               backgroundColor="#F3F4F6"
             />
             <Text
-              numberOfLines={1}
-              style={[styles.cardText, isTablet && styles.cardTextTablet]}
+              numberOfLines={isLandscape ? 2 : 1}
+              style={[styles.cardText, isTablet && styles.cardTextTablet,
+                isLandscape && styles.cardTextLandscape]}
             >
               {card.name}
             </Text>
@@ -165,6 +184,7 @@ export function PecsCardGrid({ cards, onSelectCard }: PecsCardGridProps) {
         style={({ pressed }) => [
           styles.wideArrowButton,
           isTablet && styles.wideArrowButtonTablet,
+          isLandscape && styles.wideArrowButtonLandscape,
           !canGoDown && styles.arrowDisabled,
           pressed && canGoDown && styles.pressed,
         ]}
@@ -184,6 +204,9 @@ const styles = StyleSheet.create({
   containerTablet: {
     paddingVertical: 14,
   },
+  containerLandscape: {
+    paddingVertical: 8,
+  },
   wideArrowButton: {
     width: '100%',
     height: 52,
@@ -198,6 +221,9 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 10,
   },
+  wideArrowButtonLandscape: {
+    height: 44,
+  },
   arrowDisabled: {
     backgroundColor: '#4B5563',
     borderColor: '#374151',
@@ -211,7 +237,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    paddingVertical: 4,
+    paddingVertical: GRID_VERTICAL_PADDING,
   },
   card: {
     backgroundColor: '#FFFFFF',
@@ -220,7 +246,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
+    borderWidth: CARD_BORDER_WIDTH,
     borderColor: '#E5E7EB',
     minHeight: 160,
   },
@@ -229,6 +255,10 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     paddingHorizontal: 12,
     minHeight: 180,
+  },
+  cardLandscape: {
+    paddingVertical: LANDSCAPE_CARD_PADDING,
+    minHeight: 44,
   },
   cardPressed: {
     opacity: 0.8,
@@ -245,6 +275,10 @@ const styles = StyleSheet.create({
   cardTextTablet: {
     fontSize: 22,
     marginTop: 12,
+  },
+  cardTextLandscape: {
+    lineHeight: LANDSCAPE_LABEL_LINE_HEIGHT,
+    marginTop: LANDSCAPE_LABEL_MARGIN,
   },
   pressed: {
     opacity: 0.7,
