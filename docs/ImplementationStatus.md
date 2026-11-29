@@ -1,5 +1,20 @@
 # Implementation Status
 
+November 29, 2026 addition: Pengaturan Katalog now shares the category bar and
+responsive card grid with Katalog Gambar. It uses four columns on tablets and two
+on phones, full-width card navigation, the same category colors and selection
+outline, and the compact landscape sizing. Dictionary creation remains available
+beside the horizontally scrollable categories. Word creation keeps the first slot
+on every asset page, with eight slots on tablets and four on phones. Arrow buttons
+scroll overflowing page content before moving to an adjacent asset page. Dictionary
+and word edit buttons retain their existing dialogs; dictionary/asset edits are
+still unsaved previews, and saved word creation retains its existing SQLite flow.
+TypeScript, Expo lint, and 20 catalog/paging checks passed. An isolated Android
+Expo Go preview using the actual screen with fixture catalog data verified tablet
+landscape, 200% text, phone portrait, asset pagination, category switching, empty
+dictionaries, and opening/closing create and edit dialogs. The preview performs
+no account/database writes; authenticated persistence was not reverified here.
+
 November 28, 2026 addition: the existing authentication integration now validates
 successful response contracts before using account/challenge data, exposes backend
 field-validation messages, handles Retry-After cooldowns, and distinguishes request

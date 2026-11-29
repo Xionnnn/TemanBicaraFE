@@ -124,37 +124,37 @@ export function CategoryBar({
           const isSelected = cat.id === selectedCategoryId;
           return (
             <View key={cat.id}>
-            <Pressable
-              accessibilityRole="tab"
-              accessibilityLabel={`Kamus ${cat.name}`}
-              accessibilityState={{ selected: isSelected }}
-              onPress={() => onSelectCategory(cat.id)}
-              style={({ pressed }) => [
-                styles.categoryCard,
-                isTablet && styles.categoryCardTablet,
-                renderCategoryAccessory && styles.editableCategory,
-                isSelected && styles.categorySelected,
-                pressed && styles.pressed,
-              ]}
-            >
-              <PecsPlaceholder
-                size={placeholderSize}
-                lineColor={isSelected ? '#111827' : '#6B7280'}
-                backgroundColor={cat.color}
-              />
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.categoryLabel,
-                  isTablet && styles.categoryLabelTablet,
-                  isLandscape && styles.categoryLabelLandscape,
-                  isSelected && styles.categoryLabelSelected,
+              <Pressable
+                accessibilityRole="tab"
+                accessibilityLabel={`Kamus ${cat.name}`}
+                accessibilityState={{ selected: isSelected }}
+                onPress={() => onSelectCategory(cat.id)}
+                style={({ pressed }) => [
+                  styles.categoryCard,
+                  isTablet && styles.categoryCardTablet,
+                  renderCategoryAccessory && styles.editableCategory,
+                  isSelected && styles.categorySelected,
+                  pressed && styles.pressed,
                 ]}
               >
-                {cat.name}
-              </Text>
-            </Pressable>
-            {renderCategoryAccessory?.(cat)}
+                <PecsPlaceholder
+                  size={placeholderSize}
+                  lineColor={isSelected ? '#111827' : '#6B7280'}
+                  backgroundColor={cat.color}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.categoryLabel,
+                    isTablet && styles.categoryLabelTablet,
+                    isLandscape && styles.categoryLabelLandscape,
+                    isSelected && styles.categoryLabelSelected,
+                  ]}
+                >
+                  {cat.name}
+                </Text>
+              </Pressable>
+              {renderCategoryAccessory?.(cat)}
             </View>
           );
         })}

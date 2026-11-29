@@ -1,5 +1,5 @@
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react-native';
 import { resolveAssetImage } from '../../catalog/images';
 import { pageWithFixedSlots } from '../../catalog/paging';
@@ -19,8 +19,9 @@ export function CatalogAssetGrid({ assets, onCreate, onEdit }: Props) {
   const [requestedPage, setRequestedPage] = useState(0);
   const { width } = useWindowDimensions();
   const slots = width >= 600 ? 8 : 4;
-  const { items, page, totalPages } = pageWithFixedSlots(assets, requestedPage, slots, 1);
-  const entries: GridEntry[] = [{ id: 'create-word', name: 'Tambah kata', kind: 'create' }, ...items];
+  const { items, page, totalPages } = useMemo(() => pageWithFixedSlots(assets, requestedPage, slots, 1),
+    [assets, requestedPage, slots]);
+  const entries = useMemo<GridEntry[]>(() => [{ id: 'create-word', name: 'Tambah kata', kind: 'create' }, ...items], [items]);
 
   return <PecsCardGrid cards={entries}
     previousLabel="Halaman gambar sebelumnya" nextLabel="Halaman gambar berikutnya" listLabel="Daftar gambar dalam kamus"

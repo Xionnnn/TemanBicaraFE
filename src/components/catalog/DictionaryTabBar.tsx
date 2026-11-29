@@ -13,17 +13,20 @@ type Props = {
 };
 
 export function DictionaryTabBar({ dictionaries, selectedId, onSelect, onCreate, onEdit }: Props) {
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const isTablet = width >= 600;
   const isLandscape = width > height;
   const iconSize = isLandscape ? 40 : isTablet ? 54 : 46;
+  const createWidth = Math.max(isTablet ? 96 : 80,
+    Math.ceil(52 * fontScale) + (isTablet ? 24 : 16));
   return <CategoryBar categories={dictionaries} selectedCategoryId={selectedId ?? ''}
     onSelectCategory={(id) => {
       const dictionary = dictionaries.find((item) => item.id === id);
       if (dictionary) onSelect(dictionary);
     }}
     leadingItem={<Pressable accessibilityRole="button" accessibilityLabel="Buat kamus baru" onPress={onCreate}
-      style={({ pressed }) => [styles.create, isTablet && styles.createTablet, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.create, isTablet && styles.createTablet,
+        { width: createWidth }, pressed && styles.pressed]}>
       <Plus size={iconSize} color="#111827" strokeWidth={2.5} accessible={false} />
       <Text numberOfLines={2} style={[styles.label, isTablet && styles.labelTablet]}>Buat kamus</Text>
     </Pressable>}
