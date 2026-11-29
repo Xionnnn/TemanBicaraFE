@@ -87,6 +87,7 @@ export function PecsCommunicationScreen() {
         <PecsCardGrid
           cards={filteredCards}
           onSelectCard={handleSelectCard}
+          largeNavigation
         />
       </View>
     </SafeAreaView>

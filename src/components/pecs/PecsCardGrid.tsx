@@ -38,6 +38,7 @@ type PecsCardGridProps<T> = {
   nextLabel?: string;
   listLabel?: string;
   footer?: ReactNode;
+  largeNavigation?: boolean;
 };
 
 const GRID_VERTICAL_PADDING = 4;
@@ -48,7 +49,7 @@ const LANDSCAPE_LABEL_LINE_HEIGHT = 28;
 
 export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'>>({ cards, onSelectCard, renderCard,
   pagination, previousLabel = 'Kartu sebelumnya', nextLabel = 'Kartu berikutnya',
-  listLabel = 'Daftar kartu PECS', footer }: PecsCardGridProps<T>) {
+  listLabel = 'Daftar kartu PECS', footer, largeNavigation = false }: PecsCardGridProps<T>) {
   const scrollViewRef = useRef<ElementRef<typeof ScrollView>>(null);
   const [scrollY, setScrollY] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
@@ -61,7 +62,7 @@ export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'>>({ cards, o
   const numColumns = isTablet ? 4 : 2;
 
   // Responsive sizing calculations
-  const horizontalPadding = isTablet ? 24 : 16;
+  const horizontalPadding = largeNavigation ? (isTablet ? 16 : 12) : isTablet ? 24 : 16;
   const gap = isTablet ? 16 : 14;
   const totalGaps = (numColumns - 1) * gap;
   const availableWidth = (containerWidth > 0 ? containerWidth : width - horizontalPadding * 2) - totalGaps;
@@ -74,7 +75,9 @@ export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'>>({ cards, o
   const placeholderSize = Math.min(isLandscape ? Math.min(96, landscapeImageHeight) : isTablet ? 135 : 115,
     Math.floor(cardWidth * 0.7));
 
-  const arrowIconSize = isLandscape ? 28 : isTablet ? 40 : 36;
+  const arrowIconSize = largeNavigation
+    ? (isLandscape ? 36 : isTablet ? 48 : 40)
+    : isLandscape ? 28 : isTablet ? 40 : 36;
 
   // Reset scroll to top whenever the cards list changes (e.g. category changed)
   useEffect(() => {
@@ -151,6 +154,9 @@ export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'>>({ cards, o
           styles.wideArrowButton,
           isTablet && styles.wideArrowButtonTablet,
           isLandscape && styles.wideArrowButtonLandscape,
+          largeNavigation && styles.wideArrowButtonLarge,
+          largeNavigation && isTablet && styles.wideArrowButtonLargeTablet,
+          largeNavigation && isLandscape && styles.wideArrowButtonLargeLandscape,
           !canGoUp && styles.arrowDisabled,
           pressed && canGoUp && styles.pressed,
         ]}
@@ -219,6 +225,9 @@ export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'>>({ cards, o
           styles.wideArrowButton,
           isTablet && styles.wideArrowButtonTablet,
           isLandscape && styles.wideArrowButtonLandscape,
+          largeNavigation && styles.wideArrowButtonLarge,
+          largeNavigation && isTablet && styles.wideArrowButtonLargeTablet,
+          largeNavigation && isLandscape && styles.wideArrowButtonLargeLandscape,
           !canGoDown && styles.arrowDisabled,
           pressed && canGoDown && styles.pressed,
         ]}
@@ -257,6 +266,15 @@ const styles = StyleSheet.create({
   },
   wideArrowButtonLandscape: {
     height: 44,
+  },
+  wideArrowButtonLarge: {
+    height: 64,
+  },
+  wideArrowButtonLargeTablet: {
+    height: 72,
+  },
+  wideArrowButtonLargeLandscape: {
+    height: 60,
   },
   arrowDisabled: {
     backgroundColor: '#4B5563',
