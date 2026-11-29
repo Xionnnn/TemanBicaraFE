@@ -1,5 +1,21 @@
 # Implementation Status
 
+November 28, 2026 addition: the existing authentication integration now validates
+successful response contracts before using account/challenge data, exposes backend
+field-validation messages, handles Retry-After cooldowns, and distinguishes request
+timeouts from connection failures. Email verification applies server cooldowns even
+when no new challenge is returned. Local API attempts are allowed on a connected
+network without public internet reachability. The Android USB script discovers ADB
+and selects the forwarded loopback API URL for its Expo process. Backend source and
+settings were not changed. Business endpoints for classes, students, history,
+assets, and synchronization are absent; their UI previews remain unchanged.
+See [API integration](ApiIntegration.md) for endpoint and setup details.
+The 49 desktop checks, TypeScript, Expo lint, and the live API smoke check passed.
+Android Expo Go login reached the real API, displayed incorrect-credential and
+connection-error messages, cleared passwords, and retried after API restart.
+Authenticated login/logout, real email delivery/recovery, and native account
+persistence were not exercised in this verification.
+
 November 26, 2026 addition: all seven remaining Figma page/dialog designs now have
 UI in their existing catalog and teacher-class flows. Dictionary editing includes
 gallery/name/color/order drafts, a proposed-order confirmation, and a deletion

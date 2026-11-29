@@ -38,13 +38,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
     };
     void controller.restore().catch(() => undefined);
     const unsubscribe = NetInfo.addEventListener((state) => {
-      const connected = state.isConnected === true && state.isInternetReachable !== false;
+      const connected = state.isConnected === true;
       if (mounted) setOnline(connected);
       if (connected) void reconnect();
     });
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') void NetInfo.fetch().then((network) => {
-        if (network.isConnected && network.isInternetReachable !== false) void reconnect();
+        if (network.isConnected) void reconnect();
       });
     });
     return () => { mounted = false; unsubscribe(); subscription.remove(); };

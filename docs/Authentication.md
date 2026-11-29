@@ -1,5 +1,10 @@
 # Authentication implementation
 
+November 28, 2026: see [the current API integration guide](ApiIntegration.md) for
+the available endpoints, Android USB/emulator setup, response validation,
+rate-limit handling, and the limits of live verification. The dated original
+snapshot below is retained as historical context.
+
 Password recovery was added November 10, 2026; see [PasswordRecovery.md](PasswordRecovery.md)
 for the current recovery flow, API dependency, and database migration. The original
 authentication snapshot below retains its October 29 scope and verification history.
@@ -35,10 +40,12 @@ verification state. It aborts if affected records exist instead of dropping reco
 The backend has an identical copy in `Database/001-auth.sql`. It was applied during this task.
 `scripts/cold-db-auth-check.sql` checks live constraints with test records rolled back.
 
-Copy `.env.example` to `.env.local` and set `EXPO_PUBLIC_API_URL` to the API's HTTPS address
-reachable from the test device. A physical phone's localhost is not the development PC.
-The TLS certificate must be trusted by the device. Do not put database or SMTP secrets
-in `EXPO_PUBLIC_*` variables. Install dependencies with `npm install`, then `npx expo start`.
+Copy `.env.example` to `.env.local` and set `EXPO_PUBLIC_API_URL` to the API base
+address reachable from the test device, without `/auth`. Local Android development
+supports HTTP through the documented USB forwarding or emulator setup. Use HTTPS
+with a device-trusted certificate for hosted/release use. Do not put database or
+SMTP secrets in `EXPO_PUBLIC_*` variables. Install dependencies with `npm install`,
+then `npx expo start`. See [the Android connection steps](ApiIntegration.md#android-development-connection).
 
 ## Credential and account lifecycle
 

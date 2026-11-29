@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -12,20 +11,13 @@ import { useRouter } from 'expo-router';
 import { useAuth } from '../../auth/AuthProvider';
 import { PecsPlaceholder } from '../pecs/PecsIcons';
 
-type RoleView = 'Teacher' | 'Student';
-
 export function HomeView() {
   const router = useRouter();
   const { snapshot, controller } = useAuth();
   const { width } = useWindowDimensions();
 
   const isTablet = width >= 600;
-
-  // Role detection: default to authenticated account role, fallback to 'Teacher'
-  const activeRole: RoleView = snapshot.account?.role === 'Student' ? 'Student' : 'Teacher';
-  const [roleOverride, setRoleOverride] = useState<RoleView | null>(null);
-
-  const displayRole = roleOverride ?? activeRole;
+  const isTeacher = snapshot.account?.role === 'Teacher';
 
   const handleLogout = () => {
     void controller.logout().catch(() => undefined);
@@ -40,21 +32,6 @@ export function HomeView() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Dev Role Switcher Badge */}
-        {__DEV__ && (
-          <View style={[styles.headerRow, isTablet && styles.headerRowTablet]}>
-            <Pressable
-              onPress={() => setRoleOverride((prev) => (prev === 'Teacher' ? 'Student' : 'Teacher'))}
-              style={styles.roleBadge}
-              accessibilityLabel={`Peran aktif: ${displayRole}. Ketuk untuk beralih tampilan.`}
-            >
-              <Text style={styles.roleBadgeText}>
-                Mode: {displayRole === 'Teacher' ? 'Guru' : 'Siswa'} (Ketuk untuk ganti)
-              </Text>
-            </Pressable>
-          </View>
-        )}
-
         <View style={[styles.contentWrapper, isTablet && styles.contentWrapperTablet]}>
           {/* Center Logo & Brand Name */}
           <View style={[styles.logoSection, isTablet && styles.logoSectionTablet]}>
@@ -73,7 +50,7 @@ export function HomeView() {
 
           {/* Action Buttons Stack */}
           <View style={[styles.buttonsStack, isTablet && styles.buttonsStackTablet]}>
-            {displayRole === 'Teacher' ? (
+            {isTeacher ? (
               /* ================= TEACHER HOMEPAGE (Image 2) ================= */
               <>
                 <Pressable
@@ -221,29 +198,6 @@ const styles = StyleSheet.create({
   scrollContainerTablet: {
     paddingHorizontal: 40,
     paddingVertical: 24,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    paddingTop: 8,
-    minHeight: 32,
-  },
-  headerRowTablet: {
-    paddingTop: 12,
-  },
-  roleBadge: {
-    backgroundColor: '#E5E7EB',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-  },
-  roleBadgeText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#374151',
   },
   contentWrapper: {
     alignItems: 'center',
