@@ -2,6 +2,14 @@
 
 Last inspected: November 26, 2026.
 
+November 30, 2026 update: the Teacher class page now loads server classes, creates
+classes, lists students, and removes class memberships through the Cold API.
+Student class settings loads joined classes and supports leaving them through the
+API. These actions no longer use preview data. Class deletion, code generation/join,
+and Teacher history show unavailable states in account-backed flows; the older
+preview UI coverage below does not establish that those features are usable.
+See [API integration](docs/ApiIntegration.md) for the current integration boundary.
+
 This checklist records the UI found in the current source code. It is a dated
 snapshot, not a claim that every feature is connected to real data or ready for release.
 

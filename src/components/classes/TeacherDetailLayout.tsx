@@ -5,8 +5,9 @@ import { ArrowLeft } from 'lucide-react-native';
 import { HomeIcon } from '../pecs/PecsIcons';
 import { DialogButton } from '../AppDialog';
 
-export function TeacherDetailLayout({ title, className, onBack, onHome, children }:
-  PropsWithChildren<{ title: string; className: string; onBack: () => void; onHome: () => void }>) {
+export function TeacherDetailLayout({ title, className, onBack, onHome, children,
+  notice = 'Data contoh untuk pratinjau, bukan aktivitas siswa sebenarnya.' }:
+  PropsWithChildren<{ title: string; className: string; onBack: () => void; onHome: () => void; notice?: string }>) {
   const { width } = useWindowDimensions();
   return (
     <SafeAreaView style={styles.page} edges={['top', 'bottom', 'left', 'right']}>
@@ -24,7 +25,7 @@ export function TeacherDetailLayout({ title, className, onBack, onHome, children
           <View style={styles.heading}>
             <Text accessibilityRole="header" style={styles.title}>{title}</Text>
             <Text style={styles.className}>{className}</Text>
-            <Text style={styles.notice}>Data contoh untuk pratinjau, bukan aktivitas siswa sebenarnya.</Text>
+            <Text style={styles.notice}>{notice}</Text>
           </View>
           {children}
         </View>

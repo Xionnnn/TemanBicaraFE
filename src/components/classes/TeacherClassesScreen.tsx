@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -6,28 +6,31 @@ import { Eye, Files, Plus, Trash2 } from 'lucide-react-native';
 import { Field } from '../AuthForm';
 import { HomeIcon } from '../pecs/PecsIcons';
 import { ClassButton, ClassDialog, ClassDialogActions } from './ClassDialog';
-import { createExampleClasses, type PreviewClass } from './previewData';
+import { classesApi } from '../../classes/api';
+import { useClassMutation, useClassQuery } from '../../classes/useClassRequests';
+import { ClassRequestStatus } from './ClassRequestStatus';
 import { TeacherStudentsView } from './TeacherStudentsView';
-import { TeacherHistoryView } from './TeacherHistoryView';
 
 type Dialog = { type: 'create' }
-  | { type: 'delete'; classroom: PreviewClass }
+  | { type: 'unavailable'; title: string; description: string }
   | null;
 
-export function TeacherClassesScreen({ onHome }: { onHome?: () => void } = {}) {
+export function TeacherClassesScreen({ accountId, onHome }: { accountId: string; onHome?: () => void }) {
   const router = useRouter();
   const goHome = onHome ?? (() => router.replace('/home'));
   const { width, fontScale } = useWindowDimensions();
   const isTablet = width >= 600;
   const largeText = fontScale > 1.3;
-  const [classes, setClasses] = useState(createExampleClasses);
-  const [detail, setDetail] = useState<{ type: 'students' | 'history'; classId: number } | null>(null);
+  const query = useClassQuery(accountId, classesApi.list);
+  const mutation = useClassMutation(accountId);
+  const classes = query.data ?? [];
+  const [detail, setDetail] = useState<number | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [className, setClassName] = useState('');
   const [error, setError] = useState('');
   const [announcement, setAnnouncement] = useState('');
-  const nextId = useRef(4);
-  const activeClass = classes.find((item) => item.id === detail?.classId);
+  const activeClass = classes.find((item) => item.id === detail);
+  const canManage = !query.loading && !query.error && query.data !== undefined;
 
   useEffect(() => {
     if (!detail) return;
@@ -38,36 +41,33 @@ export function TeacherClassesScreen({ onHome }: { onHome?: () => void } = {}) {
     return () => subscription.remove();
   }, [detail]);
 
-  function closeDialog() { setDialog(null); setError(''); }
+  function closeDialog() {
+    if (mutation.busy) return;
+    setDialog(null); setError(''); mutation.clearError();
+  }
 
   function openCreate() {
     setClassName('');
     setError('');
+    mutation.clearError();
     setDialog({ type: 'create' });
   }
 
-  function addClass() {
+  async function addClass() {
     const name = className.trim();
     if (!name) { setError('Isi nama kelas terlebih dahulu.'); return; }
-    const id = nextId.current++;
-    setClasses((current) => [...current, { id, name, students: [], year: '-' }]);
-    setAnnouncement(`${name} ditambahkan ke pratinjau.`);
-    closeDialog();
+    const result = await mutation.run((credential, signal) => classesApi.create(credential, name, signal));
+    if (!result.ok) return;
+    query.update((current) => [...current.filter((item) => item.id !== result.value.id), result.value]);
+    setAnnouncement(`${result.value.className} berhasil dibuat.`);
+    setDialog(null); setError('');
+    void query.refresh();
   }
 
-  function deleteClass(classroom: PreviewClass) {
-    setClasses((current) => current.filter((item) => item.id !== classroom.id));
-    setAnnouncement(`${classroom.name} dihapus dari pratinjau.`);
-    closeDialog();
-  }
-
-  if (activeClass && detail) {
-    const navigation = { classroom: activeClass, onBack: () => setDetail(null), onHome: goHome };
-    return detail.type === 'students'
-      ? <TeacherStudentsView key={`students-${activeClass.id}`} {...navigation}
-          onRemove={(id) => setClasses((current) => current.map((item) => item.id === activeClass.id
-            ? { ...item, students: item.students.filter((student) => student.id !== id) } : item))} />
-      : <TeacherHistoryView key={`history-${activeClass.id}`} {...navigation} />;
+  if (activeClass) {
+    return <TeacherStudentsView key={activeClass.id} accountId={accountId} classroom={activeClass}
+      onBack={() => { setDetail(null); void query.refresh(); }} onHome={goHome}
+      onMembershipChanged={() => { void query.refresh(); }} />;
   }
 
   return (
@@ -88,12 +88,14 @@ export function TeacherClassesScreen({ onHome }: { onHome?: () => void } = {}) {
           </View>
 
           <View style={styles.toolbar}>
-            <ClassButton label="Tambah Kelas" onPress={openCreate} style={styles.addButton}>
+            <ClassButton label="Tambah Kelas" onPress={openCreate} disabled={!canManage} style={styles.addButton}>
               <Plus size={22} color="#111827" accessible={false} />
               <Text style={styles.addText}>Tambah Kelas</Text>
             </ClassButton>
           </View>
 
+          <ClassRequestStatus loading={query.loading} error={query.error} hasData={query.data !== undefined}
+            onRefresh={() => { void query.refresh(); }} />
           <View style={styles.table}>
             <View style={[styles.row, styles.tableHeader]}>
               <Text style={[styles.headerText, styles.nameColumn]}>Kelas</Text>
@@ -107,44 +109,46 @@ export function TeacherClassesScreen({ onHome }: { onHome?: () => void } = {}) {
               <View key={classroom.id} style={[styles.row, index % 2 === 0 ? styles.rowDark : styles.rowLight,
                 largeText && styles.stackedRow]}>
                 <View style={[styles.cells, largeText && styles.fullWidth]}>
-                  <Text style={[styles.cellText, styles.nameColumn]}>{classroom.name}</Text>
-                  <Text accessibilityLabel={`${classroom.students.length} siswa, data contoh`}
+                  <Text style={[styles.cellText, styles.nameColumn]}>{classroom.className}</Text>
+                  <Text accessibilityLabel={`${classroom.studentCount} siswa`}
                     style={[styles.cellText, styles.countColumn, isTablet && styles.countTablet,
                       largeText && styles.countLarge]}>
-                    {classroom.students.length}
+                    {classroom.studentCount}
                   </Text>
                   <Text style={[styles.cellText, styles.yearColumn, isTablet && styles.yearTablet,
-                    largeText && styles.yearLarge]}>{classroom.year}</Text>
+                    largeText && styles.yearLarge]}>-</Text>
                 </View>
                 <View style={[styles.rowActions, largeText && styles.fullWidth]}>
                   {largeText && <Text style={styles.detailLabel}>Detail</Text>}
                   <View style={[styles.detailColumn, styles.rowActions]}>
-                    <ClassButton label={`Riwayat ${classroom.name}`}
-                      onPress={() => setDetail({ type: 'history', classId: classroom.id })}>
+                    <ClassButton label={`Riwayat ${classroom.className}, belum tersedia`}
+                      onPress={() => setDialog({ type: 'unavailable', title: 'Riwayat Belum Tersedia',
+                        description: 'Riwayat aktivitas kelas belum tersedia.' })}>
                       <Files size={24} color="#000000" strokeWidth={2.5} accessible={false} />
                     </ClassButton>
-                    <ClassButton label={`Lihat siswa ${classroom.name}`}
-                      onPress={() => setDetail({ type: 'students', classId: classroom.id })}>
+                    <ClassButton label={`Lihat siswa ${classroom.className}`} disabled={!canManage}
+                      onPress={() => setDetail(classroom.id)}>
                       <Eye size={25} color="#000000" strokeWidth={2.5} accessible={false} />
                     </ClassButton>
-                    <ClassButton label={`Hapus ${classroom.name}`}
-                      onPress={() => setDialog({ type: 'delete', classroom })}>
+                    <ClassButton label={`Hapus ${classroom.className}, belum tersedia`}
+                      onPress={() => setDialog({ type: 'unavailable', title: 'Hapus Kelas Belum Tersedia',
+                        description: 'Kelas ini belum dapat dihapus. Data kelas tetap tersimpan.' })}>
                       <Trash2 size={24} color="#000000" strokeWidth={2.5} accessible={false} />
                     </ClassButton>
                   </View>
                 </View>
               </View>
             ))}
-            {classes.length === 0 && (
+            {query.data && classes.length === 0 && !query.loading && !query.error && (
               <View style={styles.empty}>
-                <Text style={styles.emptyTitle}>Belum ada kelas di pratinjau ini</Text>
-                <Text style={styles.subtitle}>Ketuk Tambah Kelas untuk membuat kelas contoh.</Text>
+                <Text style={styles.emptyTitle}>Belum ada kelas</Text>
+                <Text style={styles.subtitle}>Ketuk Tambah Kelas untuk membuat kelas pertama Anda.</Text>
               </View>
             )}
           </View>
 
           <Text style={styles.previewNotice}>
-            Data contoh untuk pratinjau. Perubahan hanya berlaku selama halaman ini terbuka.
+            Tahun kelas, riwayat aktivitas, dan hapus kelas belum tersedia.
           </Text>
           {announcement !== '' && <Text accessibilityLiveRegion="polite" style={styles.announcement}>{announcement}</Text>}
         </View>
@@ -153,17 +157,19 @@ export function TeacherClassesScreen({ onHome }: { onHome?: () => void } = {}) {
       {dialog?.type === 'create' && (
         <ClassDialog title="Tambah Kelas" description="Menambahkan kelas baru" onClose={closeDialog}>
           <Field label="Nama Kelas" value={className} onChangeText={(value) => { setClassName(value); setError(''); }}
-            autoFocus returnKeyType="done" onSubmitEditing={addClass} />
+            autoFocus maxLength={255} editable={!mutation.busy} returnKeyType="done" onSubmitEditing={() => { void addClass(); }} />
           {error !== '' && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-          <Text style={styles.dialogNote}>Kelas ini hanya ditambahkan ke pratinjau, belum disimpan ke akun.</Text>
-          <ClassDialogActions onCancel={closeDialog} onConfirm={addClass} confirmLabel="Tambah kelas ke pratinjau" />
+          {mutation.error !== '' && <Text accessibilityRole="alert" style={styles.error}>{mutation.error}</Text>}
+          <Text accessibilityLiveRegion="polite" style={styles.dialogNote}>
+            {mutation.busy ? 'Menyimpan kelas…' : 'Kelas akan disimpan ke akun Anda.'}
+          </Text>
+          <ClassDialogActions onCancel={closeDialog} onConfirm={() => { void addClass(); }} busy={mutation.busy}
+            confirmLabel="Simpan kelas" />
         </ClassDialog>
       )}
-      {dialog?.type === 'delete' && (
-        <ClassDialog title="Hapus Kelas?" description={`Hapus ${dialog.classroom.name} dari pratinjau ini?`}
-          onClose={closeDialog}>
-          <ClassDialogActions onCancel={closeDialog} onConfirm={() => deleteClass(dialog.classroom)}
-            confirmLabel={`Konfirmasi hapus ${dialog.classroom.name}`} />
+      {dialog?.type === 'unavailable' && (
+        <ClassDialog title={dialog.title} description={dialog.description} onClose={closeDialog}>
+          <ClassButton label="Tutup" onPress={closeDialog}><Text style={styles.addText}>Tutup</Text></ClassButton>
         </ClassDialog>
       )}
     </SafeAreaView>

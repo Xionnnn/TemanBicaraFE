@@ -43,14 +43,14 @@ export function AppDialog({ title, description, onClose, children }:
   );
 }
 
-export function DialogActions({ onCancel, onConfirm, confirmLabel, disabled = false }:
-  { onCancel: () => void; onConfirm: () => void; confirmLabel: string; disabled?: boolean }) {
+export function DialogActions({ onCancel, onConfirm, confirmLabel, disabled = false, busy = false }:
+  { onCancel: () => void; onConfirm: () => void; confirmLabel: string; disabled?: boolean; busy?: boolean }) {
   return (
     <View style={styles.actions}>
-      <DialogButton label="Batal" onPress={onCancel} style={[styles.action, styles.cancel]}>
+      <DialogButton label="Batal" onPress={onCancel} disabled={busy} style={[styles.action, styles.cancel]}>
         <X size={30} color="#111827" strokeWidth={3} accessible={false} />
       </DialogButton>
-      <DialogButton label={confirmLabel} onPress={onConfirm} disabled={disabled}
+      <DialogButton label={confirmLabel} onPress={onConfirm} disabled={disabled || busy} state={{ busy }}
         style={[styles.action, styles.confirm]}>
         <Check size={30} color="#111827" strokeWidth={3} accessible={false} />
       </DialogButton>

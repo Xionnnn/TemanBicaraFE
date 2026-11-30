@@ -33,11 +33,19 @@ export class AccountChangedError extends Error {
   }
 }
 
+export class OnlineAccessError extends Error {
+  constructor() {
+    super('Sesi online tidak berlaku. Silakan masuk kembali untuk mengelola kelas.');
+    this.name = 'OnlineAccessError';
+  }
+}
+
 export class SessionController<TStorage extends CloseableDatabase = CloseableDatabase> {
   private deps: Dependencies<TStorage>;
   private journal: SessionJournal = { active: null, pendingRevocations: [] };
   private database: TStorage | null = null;
   private accountWork = new Set<Promise<void>>();
+  private networkWork = new Set<AbortController>();
   private work: Promise<unknown> = Promise.resolve();
   private generation = 0;
   private listeners = new Set<() => void>();
@@ -78,6 +86,44 @@ export class SessionController<TStorage extends CloseableDatabase = CloseableDat
     return result;
   };
 
+  withCredential = <T>(accountId: string, work: (credential: string, signal: AbortSignal) => Promise<T>,
+    signal?: AbortSignal): Promise<T> => {
+    const active = this.journal.active;
+    const generation = this.generation;
+    if (this.snapshot.phase !== 'signedIn' || active?.account.id !== accountId)
+      return Promise.reject(new AccountChangedError());
+    if (this.snapshot.onlineAccess === 'blocked') return Promise.reject(new OnlineAccessError());
+    const abort = new AbortController();
+    const cancel = () => abort.abort();
+    signal?.addEventListener('abort', cancel);
+    if (signal?.aborted) cancel();
+    this.networkWork.add(abort);
+    const result = Promise.resolve().then(async () => {
+      if (abort.signal.aborted || generation !== this.generation) throw new AccountChangedError();
+      try {
+        const value = await work(active.credential, abort.signal);
+        if (abort.signal.aborted || generation !== this.generation || this.journal.active?.credential !== active.credential
+          || this.snapshot.account?.id !== accountId) throw new AccountChangedError();
+        return value;
+      } catch (error) {
+        if (abort.signal.aborted || generation !== this.generation || this.journal.active?.credential !== active.credential
+          || this.snapshot.account?.id !== accountId) throw new AccountChangedError();
+        if (this.deps.isUnauthorized(error))
+          this.publish({ ...this.snapshot, onlineAccess: 'blocked' });
+        throw error;
+      }
+    });
+    const settled = result.then(() => undefined, () => undefined).finally(() => {
+      signal?.removeEventListener('abort', cancel);
+      this.networkWork.delete(abort);
+      this.accountWork.delete(settled);
+    });
+    this.accountWork.add(settled);
+    return result;
+  };
+
+  private cancelNetworkWork() { this.networkWork.forEach((request) => request.abort()); }
+
   private async close() {
     while (this.accountWork.size) await Promise.allSettled([...this.accountWork]);
     if (this.database) {
@@ -96,6 +142,7 @@ export class SessionController<TStorage extends CloseableDatabase = CloseableDat
 
   restore = () => {
     const generation = ++this.generation;
+    this.cancelNetworkWork();
     return this.exclusive(async () => {
       this.publish({ phase: 'loading', account: null, onlineAccess: 'unknown' });
       try {
@@ -114,11 +161,13 @@ export class SessionController<TStorage extends CloseableDatabase = CloseableDat
 
   signIn = (login: () => Promise<StoredSession>) => {
     const generation = ++this.generation;
+    this.cancelNetworkWork();
     return this.exclusive(async () => {
       await this.flush();
       const active = await login();
       if (!isStoredSession(active)) throw new Error('Invalid account response.');
       if (generation !== this.generation) throw new Error('Account operation canceled.');
+      this.cancelNetworkWork();
       const previousAccount = this.journal.active?.account.id;
       if (previousAccount !== active.account.id || !this.database) {
         this.publish({ phase: 'loading', account: null, onlineAccess: 'unknown' });
@@ -143,6 +192,7 @@ export class SessionController<TStorage extends CloseableDatabase = CloseableDat
 
   logout = () => {
     ++this.generation;
+    this.cancelNetworkWork();
     this.publish({ phase: 'loading', account: null, onlineAccess: 'unknown' });
     return this.exclusive(async () => {
       try {

@@ -1,5 +1,36 @@
 # Implementation Status
 
+November 30, 2026 frontend integration: Teacher classes and Student class settings
+now call all five class/membership endpoints through `src/classes/api.ts`. The
+screens load server classes, create classes, list/remove students, and leave classes.
+Loading, empty, failure, retry, and pending-confirmation states replace temporary
+class mutations. Successful changes reload server lists and teacher counts. Year
+remains `-`; class deletion, join codes, and teacher reports show unavailable states
+instead of mixing example data into account-backed classes. Class routes require
+the appropriate signed-in role. Account-scoped credential requests cancel on
+unmount/logout/account transitions, reject late responses, and retain SQLite access
+after `401`. No SQLite schema, backend contract, or dependency changes are included.
+All 62 desktop tests, TypeScript, and Expo lint passed. Android Expo Go testing
+used the actual routed app and backend with an isolated PostgreSQL database:
+teacher login/classes/create/duplicate/removal, student login/classes/leave,
+account isolation, empty states, unavailable actions, and API outage/retry passed.
+The teacher flow was inspected on phone portrait and tablet landscape, including
+200% tablet text; student class settings was checked in tablet landscape. These
+checks did not use the shared Cold DB. Physical-device and deployment checks remain.
+See
+[API integration](ApiIntegration.md) for the contract boundary and native checks.
+
+November 30, 2026 addition: the sibling Cold API now implements `GET /me/classes`,
+`POST /classes`, `GET /classes/{classId}/students`,
+`DELETE /classes/{classId}/students/{studentId}`, and
+`DELETE /me/classes/{classId}`. These use existing class/membership tables and
+authenticated account/class access checks, with no schema migration. Seventy
+HTTP/PostgreSQL class assertions and 122 authentication regression assertions passed
+in an isolated local PostgreSQL cluster. The frontend still uses class previews;
+these endpoints have not been wired into its screens or verified on Android.
+Class deletion semantics, join codes, academic year, reports, and synchronization
+contracts remain unresolved. See [API integration](ApiIntegration.md).
+
 November 29, 2026 addition: Pengaturan Katalog now shares the category bar and
 responsive card grid with Katalog Gambar. It uses four columns on tablets and two
 on phones, full-width card navigation, the same category colors and selection

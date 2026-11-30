@@ -52,6 +52,7 @@ export class ApiError extends Error {
       }
     }
     const fallback = status === 401 ? 'Sesi online tidak berlaku. Silakan masuk kembali.' :
+      status === 403 ? 'Akun ini tidak memiliki akses untuk tindakan tersebut.' :
       status === 429 ? 'Terlalu banyak percobaan. Tunggu sebelum mencoba kembali.' :
         'Layanan belum tersedia. Coba lagi nanti.';
     const message = isText(body.message) ? body.message : fallback;
@@ -95,12 +96,16 @@ function apiBaseUrl() {
   }
 }
 
-async function request<T>(path: string, validate: (value: unknown) => value is T,
-  body?: unknown, credential?: string, method = 'POST'): Promise<T> {
-  const url = `${apiBaseUrl()}/auth/${path}`;
+export async function apiRequest<T>(path: string, validate: (value: unknown) => value is T,
+  body?: unknown, credential?: string, method = 'POST', signal?: AbortSignal): Promise<T> {
+  const url = `${apiBaseUrl()}${path}`;
   const abort = new AbortController();
+  const cancel = () => abort.abort();
+  signal?.addEventListener('abort', cancel);
+  if (signal?.aborted) cancel();
   const timeout = setTimeout(() => abort.abort(), 15000);
   try {
+    if (signal?.aborted) throw new Error('Request canceled.');
     const response = await fetch(url, {
       method, signal: abort.signal,
       headers: { Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
@@ -117,11 +122,17 @@ async function request<T>(path: string, validate: (value: unknown) => value is T
       throw new ApiError(503, { code: 'invalid_response', message: 'Respons layanan tidak sesuai. Coba lagi nanti.' });
     return result;
   } catch (error) {
+    if (signal?.aborted) throw new ApiError(499, { code: 'request_cancelled', message: 'Permintaan dibatalkan.' });
     if (error instanceof ApiError) throw error;
     throw new ApiError(503, { code: abort.signal.aborted ? 'request_timeout' : 'network_error',
       message: abort.signal.aborted ? 'Layanan terlalu lama merespons. Coba lagi.' :
         'Tidak dapat terhubung ke layanan. Periksa koneksi dan coba lagi.' });
-  } finally { clearTimeout(timeout); }
+  } finally { clearTimeout(timeout); signal?.removeEventListener('abort', cancel); }
+}
+
+function request<T>(path: string, validate: (value: unknown) => value is T,
+  body?: unknown, credential?: string, method = 'POST') {
+  return apiRequest(`/auth/${path}`, validate, body, credential, method);
 }
 
 export const authApi = {

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { AccountChangedError, SessionController, isStoredSession } = require('../src/auth/session.ts');
+const { AccountChangedError, OnlineAccessError, SessionController, isStoredSession } = require('../src/auth/session.ts');
 
 const a = { credential: 'credential-a', account: { id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', username: 'A', role: 'Student' } };
 const b = { credential: 'credential-b', account: { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', username: 'B', role: 'Teacher' } };
@@ -18,6 +18,87 @@ function fixture(initial = { active: null, pendingRevocations: [] }) {
   };
   return { deps, opened, closed, revoked, saved: () => saved, create: () => new SessionController(deps) };
 }
+
+test('authenticated API work uses only the active account credential', async () => {
+  const f = fixture({ active: a, pendingRevocations: [] });
+  const controller = f.create();
+  await controller.restore();
+  assert.equal(await controller.withCredential(a.account.id, async (credential, signal) => {
+    assert.equal(credential, a.credential);
+    assert.equal(signal.aborted, false);
+    return 'data';
+  }), 'data');
+  let sent = false;
+  await assert.rejects(controller.withCredential(b.account.id, async () => { sent = true; }), AccountChangedError);
+  assert.equal(sent, false);
+});
+
+test('logout aborts API work and rejects a late response before closing account storage', async () => {
+  const f = fixture({ active: a, pendingRevocations: [] });
+  const controller = f.create();
+  await controller.restore();
+  const started = deferred(), response = deferred();
+  let signal;
+  const work = controller.withCredential(a.account.id, async (_credential, value) => {
+    signal = value; started.resolve(); return response.promise;
+  });
+  const rejected = assert.rejects(work, AccountChangedError);
+  await started.promise;
+  const logout = controller.logout();
+  assert.equal(signal.aborted, true);
+  assert.equal(controller.getSnapshot().account, null);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(f.closed, []);
+  response.resolve('old account data');
+  await rejected;
+  await logout;
+  assert.deepEqual(f.closed, [a.account.id]);
+});
+
+test('account switching cancels old requests and new requests use the new credential', async () => {
+  const f = fixture({ active: a, pendingRevocations: [] });
+  const controller = f.create();
+  await controller.restore();
+  const started = deferred();
+  const work = controller.withCredential(a.account.id, async (_credential, signal) => {
+    started.resolve();
+    return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))));
+  });
+  const rejected = assert.rejects(work, AccountChangedError);
+  await started.promise;
+  await controller.signIn(async () => b);
+  await rejected;
+  assert.equal(await controller.withCredential(b.account.id, async credential => credential), b.credential);
+  await assert.rejects(controller.withCredential(a.account.id, async () => 'old'), AccountChangedError);
+});
+
+test('API 401 blocks online work while leaving SQLite and the local account accessible', async () => {
+  const f = fixture({ active: a, pendingRevocations: [] });
+  const controller = f.create();
+  await controller.restore();
+  await assert.rejects(controller.withCredential(a.account.id, async () => { throw { status: 401 }; }));
+  assert.equal(controller.getSnapshot().onlineAccess, 'blocked');
+  assert.equal(await controller.withAccount(a.account.id, async () => 'local data'), 'local data');
+  await assert.rejects(controller.withCredential(a.account.id, async () => 'blocked'), OnlineAccessError);
+  assert.deepEqual(f.closed, []);
+  assert.equal(f.saved().active.credential, a.credential);
+});
+
+test('API 403 does not block the account and caller cancellation rejects late data', async () => {
+  const f = fixture({ active: a, pendingRevocations: [] });
+  const controller = f.create();
+  await controller.restore();
+  await assert.rejects(controller.withCredential(a.account.id, async () => { throw { status: 403 }; }));
+  assert.notEqual(controller.getSnapshot().onlineAccess, 'blocked');
+  const abort = new AbortController();
+  const started = deferred(), response = deferred();
+  const work = controller.withCredential(a.account.id, async () => { started.resolve(); return response.promise; }, abort.signal);
+  const rejected = assert.rejects(work, AccountChangedError);
+  await started.promise;
+  abort.abort();
+  response.resolve('late data');
+  await rejected;
+});
 
 test('restores the verified account locally without network access', async () => {
   const f = fixture({ active: a, pendingRevocations: [] });

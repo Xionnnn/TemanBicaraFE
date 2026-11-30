@@ -3,47 +3,34 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Plus, Trash2 } from 'lucide-react-native';
-import { Field } from '../AuthForm';
+import { classesApi, type ClassSummary } from '../../classes/api';
+import { useClassMutation, useClassQuery } from '../../classes/useClassRequests';
+import { ClassRequestStatus } from './ClassRequestStatus';
 import { HomeIcon } from '../pecs/PecsIcons';
 import { ClassButton, ClassDialog, ClassDialogActions } from './ClassDialog';
 
-type PreviewMembership = { id: string; name: string; year: string };
-type Dialog = { type: 'join' } | { type: 'leave'; classroom: PreviewMembership } | null;
+type Dialog = { type: 'leave'; classroom: ClassSummary } | null;
 
-const INITIAL_CLASSES: PreviewMembership[] = [{ id: 'preview-1', name: 'Kelas1', year: 'yyyy' }];
-const JOIN_EXAMPLE: PreviewMembership = { id: 'preview-2', name: 'Kelas2', year: 'yyyy' };
 
-export function StudentClassSettingsScreen() {
+export function StudentClassSettingsScreen({ accountId, onHome }: { accountId: string; onHome?: () => void }) {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isTablet = width >= 600;
-  const [classes, setClasses] = useState(INITIAL_CLASSES);
+  const query = useClassQuery(accountId, classesApi.list);
+  const mutation = useClassMutation(accountId);
+  const classes = query.data ?? [];
   const [dialog, setDialog] = useState<Dialog>(null);
-  const [code, setCode] = useState('');
-  const [error, setError] = useState('');
   const [announcement, setAnnouncement] = useState('');
 
-  function closeDialog() { setDialog(null); setCode(''); setError(''); }
+  function closeDialog() { if (!mutation.busy) { setDialog(null); mutation.clearError(); } }
 
-  function openJoin() { setCode(''); setError(''); setDialog({ type: 'join' }); }
-
-  function joinClass(submittedCode: string) {
-    const entered = submittedCode.trim().toUpperCase();
-    if (!entered) { setError('Isi kode kelas terlebih dahulu.'); return; }
-    if (entered !== 'CONTOH') { setError('Untuk pratinjau ini, gunakan kode CONTOH.'); return; }
-    if (classes.some((classroom) => classroom.id === JOIN_EXAMPLE.id)) {
-      setError('Kelas contoh ini sudah ada di daftar.'); return;
-    }
-    setClasses((current) => current.some((classroom) => classroom.id === JOIN_EXAMPLE.id)
-      ? current : [...current, JOIN_EXAMPLE]);
-    setAnnouncement(`${JOIN_EXAMPLE.name} ditambahkan ke daftar pratinjau.`);
-    closeDialog();
-  }
-
-  function leaveClass(classroom: PreviewMembership) {
-    setClasses((current) => current.filter((item) => item.id !== classroom.id));
-    setAnnouncement(`${classroom.name} dihapus dari daftar pratinjau.`);
-    closeDialog();
+  async function leaveClass(classroom: ClassSummary) {
+    const result = await mutation.run((credential, signal) => classesApi.leave(credential, classroom.id, signal));
+    if (!result.ok) return;
+    query.update((current) => current.filter((item) => item.id !== classroom.id));
+    setAnnouncement(`Anda sudah keluar dari ${classroom.className}.`);
+    setDialog(null);
+    void query.refresh();
   }
 
   return (
@@ -51,7 +38,7 @@ export function StudentClassSettingsScreen() {
       <ScrollView keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.scroll, isTablet && styles.scrollTablet]}>
         <View style={styles.content}>
-          <ClassButton label="Kembali ke Beranda" onPress={() => router.replace('/home')}
+          <ClassButton label="Kembali ke Beranda" onPress={onHome ?? (() => router.replace('/home'))}
             style={[styles.home, isTablet && styles.homeTablet]}>
             <HomeIcon size={isTablet ? 44 : 40} color="#000000" />
           </ClassButton>
@@ -60,16 +47,18 @@ export function StudentClassSettingsScreen() {
             <Text accessibilityRole="header" style={[styles.title, isTablet && styles.titleTablet]}>
               Pengaturan Kelas
             </Text>
-            <Text style={styles.subtitle}>Lihat kelas yang diikuti atau tambahkan kelas dengan kode.</Text>
+            <Text style={styles.subtitle}>Lihat dan kelola kelas yang Anda ikuti.</Text>
           </View>
 
           <View style={styles.toolbar}>
-            <ClassButton label="Tambah Kelas" onPress={openJoin} style={styles.addButton}>
+            <ClassButton label="Tambah Kelas, belum tersedia" onPress={() => {}} disabled style={styles.addButton}>
               <Plus size={22} color="#111827" accessible={false} />
               <Text style={styles.addText}>Tambah Kelas</Text>
             </ClassButton>
           </View>
 
+          <ClassRequestStatus loading={query.loading} error={query.error} hasData={query.data !== undefined}
+            onRefresh={() => { void query.refresh(); }} />
           <View style={styles.table}>
             <View style={[styles.row, styles.tableHeader]}>
               <Text style={[styles.headerText, styles.yearColumn, isTablet && styles.headerTextTablet]}>Tahun</Text>
@@ -78,46 +67,38 @@ export function StudentClassSettingsScreen() {
             </View>
             {classes.map((classroom, index) => (
               <View key={classroom.id} style={[styles.row, index % 2 === 0 ? styles.rowDark : styles.rowLight]}>
-                <Text style={[styles.cellText, styles.yearColumn, isTablet && styles.cellTextTablet]}>{classroom.year}</Text>
-                <Text style={[styles.cellText, styles.nameColumn, isTablet && styles.cellTextTablet]}>{classroom.name}</Text>
+                <Text style={[styles.cellText, styles.yearColumn, isTablet && styles.cellTextTablet]}>-</Text>
+                <Text style={[styles.cellText, styles.nameColumn, isTablet && styles.cellTextTablet]}>{classroom.className}</Text>
                 <View style={[styles.detailColumn, styles.actions]}>
-                  <ClassButton label={`Keluar dari ${classroom.name}`}
-                    onPress={() => setDialog({ type: 'leave', classroom })}>
+                  <ClassButton label={`Keluar dari ${classroom.className}`} disabled={query.loading || !!query.error}
+                    onPress={() => { mutation.clearError(); setDialog({ type: 'leave', classroom }); }}>
                     <Trash2 size={24} color="#000000" strokeWidth={2.5} accessible={false} />
                   </ClassButton>
                 </View>
               </View>
             ))}
-            {classes.length === 0 && (
+            {query.data?.length === 0 && !query.loading && !query.error && (
               <View style={styles.empty}>
-                <Text accessibilityRole="header" style={styles.emptyTitle}>Belum ada kelas di pratinjau ini</Text>
-                <Text style={styles.subtitle}>Ketuk Tambah Kelas untuk mencoba kode contoh.</Text>
+                <Text accessibilityRole="header" style={styles.emptyTitle}>Anda belum mengikuti kelas</Text>
+                <Text style={styles.subtitle}>Bergabung menggunakan kode kelas belum tersedia.</Text>
               </View>
             )}
           </View>
 
           <Text style={styles.previewNotice}>
-            Data contoh untuk pratinjau. Perubahan hanya berlaku selama halaman ini terbuka.
+            Tahun kelas dan bergabung menggunakan kode kelas belum tersedia.
           </Text>
           {announcement !== '' && <Text accessibilityLiveRegion="polite" style={styles.announcement}>{announcement}</Text>}
         </View>
       </ScrollView>
 
-      {dialog?.type === 'join' && (
-        <ClassDialog title="Tambah Kelas" description="Masukkan kode kelas yang diberikan guru." onClose={closeDialog}>
-          <Field label="Kode Kelas" value={code} onChangeText={(value) => { setCode(value); setError(''); }}
-            autoFocus autoCapitalize="characters" autoComplete="off" returnKeyType="done"
-            onSubmitEditing={(event) => joinClass(event.nativeEvent.text)} />
-          {error !== '' && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-          <Text style={styles.dialogNote}>Kode contoh: CONTOH. Kelas hanya ditambahkan ke daftar pratinjau.</Text>
-          <ClassDialogActions onCancel={closeDialog} onConfirm={() => joinClass(code)} confirmLabel="Tambahkan kelas contoh" />
-        </ClassDialog>
-      )}
       {dialog?.type === 'leave' && (
         <ClassDialog title="Keluar dari Kelas?"
-          description={`Keluarkan ${dialog.classroom.name} dari daftar pratinjau ini?`} onClose={closeDialog}>
-          <ClassDialogActions onCancel={closeDialog} onConfirm={() => leaveClass(dialog.classroom)}
-            confirmLabel={`Konfirmasi keluar dari ${dialog.classroom.name}`} />
+          description={`Keluar dari ${dialog.classroom.className}? Akun dan riwayat penggunaan Anda tetap tersimpan.`} onClose={closeDialog}>
+          {mutation.error !== '' && <Text accessibilityRole="alert" style={styles.error}>{mutation.error}</Text>}
+          {mutation.busy && <Text accessibilityLiveRegion="polite" style={styles.dialogNote}>Keluar dari kelas…</Text>}
+          <ClassDialogActions onCancel={closeDialog} onConfirm={() => { void leaveClass(dialog.classroom); }} busy={mutation.busy}
+            confirmLabel={`Konfirmasi keluar dari ${dialog.classroom.className}`} />
         </ClassDialog>
       )}
     </SafeAreaView>

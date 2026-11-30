@@ -1,5 +1,10 @@
 # Cold API integration
 
+November 30, 2026 update: the frontend now calls the five class and membership
+endpoints listed below. It shares the authentication HTTP transport and uses
+account-scoped credential access. Backend contracts and test
+instructions are in `TemanBicaraAPI/docs/ClassEndpoints.md` in the sibling repository.
+
 Inspected November 28, 2026. The frontend calls the existing sibling
 `TemanBicaraAPI.MobileAPI` HTTP host. `TemanBicaraAPI` is its application logic
 library. No backend source, settings, contracts, or database migrations were
@@ -7,8 +12,7 @@ changed for this integration.
 
 ## Available features
 
-The current feature controller exposes authentication only. The frontend uses
-these existing contracts through `src/auth/api.ts`:
+The frontend currently uses these authentication contracts through `src/auth/api.ts`:
 
 | Screen or operation | API request | Successful response |
 | --- | --- | --- |
@@ -84,26 +88,78 @@ and [React Native networking guide](https://reactnative.dev/docs/network).
 
 ## Integration boundary
 
-There are no API endpoints for classes, class membership/codes, teacher student
-lists, teacher history, assets, PECS sessions/events, or synchronization. Those
-screens remain labeled UI previews. Saved custom words still use local SQLite
-and account-scoped image files. No preview data is sent to the server, and no
-provisional business endpoints or direct PostgreSQL connection were introduced.
+The backend additionally provides these operations as of November 30:
+
+| Operation | Endpoint | Frontend integration |
+| --- | --- | --- |
+| List the authenticated account's classes | `GET /me/classes` | Teacher classes and Student class settings |
+| Create a class as Teacher | `POST /classes` | Add Class dialog |
+| List students of a managed class | `GET /classes/{classId}/students` | Teacher student list |
+| Remove a student's class membership | `DELETE /classes/{classId}/students/{studentId}` | Teacher removal confirmation |
+| Leave a class as Student | `DELETE /me/classes/{classId}` | Student leave confirmation |
+
+Teacher class deletion, join codes, teacher reports, and synchronization endpoints
+are not implemented. Their actions show unavailable notices or disabled controls;
+example classes, students, codes, and activity charts are not mixed with real class
+data. Academic year is displayed as `-`, since the API does not provide it.
+Saved custom words still use local SQLite and account-scoped image files.
+The frontend has no direct PostgreSQL connection.
+
+`src/classes/api.ts` validates server summaries, student UUIDs, UTC join timestamps,
+counts, and safe numeric class IDs. `useClassRequests.ts` owns query/mutation state;
+screens render loading, empty, retry, and failure states. Mutations update visible
+data only after server success and then reload the affected list. Teacher removal
+also refreshes class counts. Mutation failure keeps the confirmation/form open.
+Submitting is locked while the request is pending; mutations are never retried
+automatically. A timeout, connection failure, or invalid success response may occur
+after the server committed a mutation. The UI asks users to close the dialog and
+refresh the list before trying again; canceling HTTP does not roll back the server.
+
+`SessionController.withCredential` supplies the active account's credential without
+exposing it in React state. Logout, restoration, and sign-in cancel outstanding class
+requests. Unmounting cancels the screen's requests. Late/canceled results cannot
+update the next account, and account storage waits for started work to settle before
+closing. A `401` blocks online operations while preserving the local account and
+SQLite; `403` denies only that operation. These class lists are not cached in SQLite
+or queued for offline changes. Core picture communication remains independent.
+Both class routes require a signed-in account with the appropriate Teacher/Student
+role; backend class membership checks remain authoritative.
 
 ## Verification
 
 Run the frontend contract tests and existing account/storage checks:
 
 ```powershell
-node --test scripts/auth-api.test.cjs scripts/auth-session.test.cjs scripts/database-schema.test.cjs scripts/catalog-store.test.cjs scripts/catalog-paging.test.cjs
+node --test scripts/classes-api.test.cjs scripts/auth-api.test.cjs scripts/auth-session.test.cjs scripts/database-schema.test.cjs scripts/catalog-store.test.cjs scripts/catalog-paging.test.cjs
 npx tsc --noEmit
 npx expo lint
 ```
 
-The contract suite exercises all nine HTTP request/response shapes using a local
+The authentication contract suite exercises all nine HTTP request/response shapes using a local
 fixture server, plus validation errors, challenges, rate limiting, response
 rejection, timeouts, and retaining local access after 401. These fixtures do not
 establish real registration, email delivery, or successful authenticated login.
+
+The class contract suite exercises all five requests with a loopback fixture server,
+response validation, permission/conflict errors, cancellation, and timeout behavior.
+Session tests check account-bound credentials, logout/switch cancellation, rejection
+of late results, and preservation of local storage after `401`. On November 30 all
+62 desktop tests, TypeScript, and Expo lint passed. Fixtures alone do not establish
+native behavior or deployment correctness.
+
+November 30 Android verification used the actual Expo Router app in Expo Go on an
+Android emulator, the existing ASP.NET Core HTTP host on a separate loopback port,
+and verified fixture accounts in an isolated PostgreSQL 18 database. It exercised
+real login, teacher class isolation, class creation and duplicate-name errors,
+student-list loading, removal cancel/confirm, refreshed counts, unavailable actions,
+API shutdown/restart with stale-data feedback and manual retry, and tablet landscape
+at normal and 200% system text. Student checks covered account switching without
+teacher data, joined classes, leave cancel/confirm, and the empty-list state after
+leaving both fixture classes. Restarting Expo Go restored the Student account and
+reloaded the persisted empty membership list from the API. Phone portrait was checked for the teacher table,
+creation form, and student list. No application Cold DB records or real email
+services were used. Physical-device, hosted deployment, and cross-device membership
+changes remain separate checks.
 
 With the real API running in Development, run:
 
