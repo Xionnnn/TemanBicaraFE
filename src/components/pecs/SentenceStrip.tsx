@@ -17,23 +17,25 @@ type SentenceStripProps = {
 
 export function SentenceStrip({ items, onRemoveItem }: SentenceStripProps) {
   const scrollRef = useRef<ElementRef<typeof ScrollView>>(null);
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const isTablet = width >= 600;
-  const placeholderSize = isTablet ? 68 : 58;
+  const isLandscape = width > height;
+  const placeholderSize = isLandscape ? 44 : isTablet ? 68 : 58;
 
   return (
-    <View style={[styles.container, isTablet && styles.containerTablet]}>
+    <View style={[styles.container, isTablet && styles.containerTablet, isLandscape && styles.containerLandscape]}>
       <ScrollView
         ref={scrollRef}
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[styles.scrollContent, isTablet && styles.scrollContentTablet]}
+        contentContainerStyle={[styles.scrollContent, isTablet && styles.scrollContentTablet,
+          isLandscape && styles.scrollContentLandscape]}
         onContentSizeChange={() => {
           scrollRef.current?.scrollToEnd({ animated: true });
         }}
       >
         {items.length === 0 ? (
-          <View style={styles.emptyContainer}>
+          <View style={[styles.emptyContainer, isLandscape && styles.emptyContainerLandscape]}>
             <Text style={[styles.emptyText, isTablet && styles.emptyTextTablet]}>
               Pilih kartu di bawah untuk menyusun kalimat
             </Text>
@@ -49,6 +51,7 @@ export function SentenceStrip({ items, onRemoveItem }: SentenceStripProps) {
               style={({ pressed }) => [
                 styles.stripCard,
                 isTablet && styles.stripCardTablet,
+                isLandscape && styles.stripCardLandscape,
                 pressed && styles.cardPressed,
               ]}
             >
@@ -59,7 +62,7 @@ export function SentenceStrip({ items, onRemoveItem }: SentenceStripProps) {
               />
               <Text
                 numberOfLines={1}
-                style={[styles.cardLabel, isTablet && styles.cardLabelTablet]}
+                style={[styles.cardLabel, isTablet && styles.cardLabelTablet, isLandscape && styles.cardLabelLandscape]}
               >
                 {item.card.name}
               </Text>
@@ -88,6 +91,9 @@ const styles = StyleSheet.create({
   containerTablet: {
     minHeight: 124,
   },
+  containerLandscape: {
+    minHeight: 80,
+  },
   scrollContent: {
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -102,12 +108,19 @@ const styles = StyleSheet.create({
     gap: 16,
     minHeight: 114,
   },
+  scrollContentLandscape: {
+    paddingVertical: 6,
+    minHeight: 72,
+  },
   emptyContainer: {
     flex: 1,
     minHeight: 80,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
+  },
+  emptyContainerLandscape: {
+    minHeight: 56,
   },
   emptyText: {
     fontSize: 15,
@@ -129,6 +142,9 @@ const styles = StyleSheet.create({
     minWidth: 84,
     padding: 6,
   },
+  stripCardLandscape: {
+    padding: 4,
+  },
   cardPressed: {
     opacity: 0.6,
     transform: [{ scale: 0.95 }],
@@ -143,6 +159,9 @@ const styles = StyleSheet.create({
   cardLabelTablet: {
     fontSize: 16,
     marginTop: 6,
+  },
+  cardLabelLandscape: {
+    marginTop: 4,
   },
   indicatorTrack: {
     height: 4,

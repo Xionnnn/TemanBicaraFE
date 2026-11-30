@@ -36,6 +36,10 @@ export default function VerifyScreen() {
     } catch (failure) {
       if (failure instanceof ApiError && failure.verification)
         setVerification({ ...failure.verification, notice: failure.message });
+      if (failure instanceof ApiError && failure.resendAfter !== undefined) {
+        deadline.current = Date.now() + failure.resendAfter * 1000;
+        setRemaining(failure.resendAfter);
+      }
       setError(failure instanceof ApiError ? failure.message : 'Verifikasi belum berhasil. Coba lagi.');
     } finally { submitting.current = false; setBusy(false); }
   }

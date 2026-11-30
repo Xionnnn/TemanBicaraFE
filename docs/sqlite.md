@@ -90,6 +90,11 @@ await local.database.closeAsync();
 - Account work (catalog reads and saves) runs through `SessionController.withAccount`,
   which rejects work for an account that is no longer active. Logout and account
   switching wait for started work before closing the connection.
+- Class HTTP operations use `SessionController.withCredential`, which binds the
+  request to the active account and cancels it during account transitions. These
+  requests settle before the previous account's database closes. A server `401`
+  blocks online class operations without deleting or closing the local account.
+  Class lists and memberships are not added to the SQLite schema.
 - Update storage documentation and schema tests whenever storage behavior changes.
 
 ## Current schema

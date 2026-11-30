@@ -1,4 +1,4 @@
-import { type ElementRef, useRef, useState } from 'react';
+import { type ElementRef, type ReactNode, useRef, useState } from 'react';
 import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
@@ -17,23 +17,31 @@ type CategoryBarProps = {
   categories: PecsCategory[];
   selectedCategoryId: string;
   onSelectCategory: (categoryId: string) => void;
+  leadingItem?: ReactNode;
+  renderCategoryAccessory?: (category: PecsCategory) => ReactNode;
+  largeTabletLandscape?: boolean;
 };
 
 export function CategoryBar({
   categories,
   selectedCategoryId,
   onSelectCategory,
+  leadingItem,
+  renderCategoryAccessory,
+  largeTabletLandscape = false,
 }: CategoryBarProps) {
   const scrollViewRef = useRef<ElementRef<typeof ScrollView>>(null);
   const [scrollX, setScrollX] = useState(0);
   const [contentWidth, setContentWidth] = useState(0);
   const [containerWidth, setContainerWidth] = useState(0);
 
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const isTablet = width >= 600;
+  const isLandscape = width > height;
+  const useLargeCategories = largeTabletLandscape && isTablet && isLandscape;
 
-  const arrowIconSize = isTablet ? 32 : 26;
-  const placeholderSize = isTablet ? 54 : 46;
+  const arrowIconSize = useLargeCategories ? 36 : isTablet ? 32 : 26;
+  const placeholderSize = useLargeCategories ? 56 : isLandscape ? 40 : isTablet ? 54 : 46;
 
   const visibleEstimate =
     containerWidth > 0
@@ -76,7 +84,7 @@ export function CategoryBar({
   };
 
   return (
-    <View style={[styles.container, isTablet && styles.containerTablet]}>
+    <View style={[styles.container, isTablet && styles.containerTablet, isLandscape && styles.containerLandscape]}>
       {/* Left Paging Arrow */}
       <Pressable
         accessibilityRole="button"
@@ -88,12 +96,16 @@ export function CategoryBar({
         style={({ pressed }) => [
           styles.arrowButton,
           isTablet && styles.arrowButtonTablet,
+          isLandscape && styles.arrowButtonLandscape,
+          useLargeCategories && styles.arrowButtonLarge,
           !canGoLeft && styles.arrowDisabled,
           pressed && canGoLeft && styles.pressed,
         ]}
       >
         <ArrowIcon direction="left" size={arrowIconSize} color={canGoLeft ? '#111827' : '#9CA3AF'} />
       </Pressable>
+
+      {leadingItem}
 
       {/* Categories Horizontal ScrollView */}
       <ScrollView
@@ -115,35 +127,41 @@ export function CategoryBar({
         {categories.map((cat) => {
           const isSelected = cat.id === selectedCategoryId;
           return (
-            <Pressable
-              key={cat.id}
-              accessibilityRole="tab"
-              accessibilityLabel={`Kamus ${cat.name}`}
-              accessibilityState={{ selected: isSelected }}
-              onPress={() => onSelectCategory(cat.id)}
-              style={({ pressed }) => [
-                styles.categoryCard,
-                isTablet && styles.categoryCardTablet,
-                isSelected && styles.categorySelected,
-                pressed && styles.pressed,
-              ]}
-            >
-              <PecsPlaceholder
-                size={placeholderSize}
-                lineColor={isSelected ? '#111827' : '#6B7280'}
-                backgroundColor={isSelected ? '#FFFFFF' : '#D1D5DB'}
-              />
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.categoryLabel,
-                  isTablet && styles.categoryLabelTablet,
-                  isSelected && styles.categoryLabelSelected,
+            <View key={cat.id}>
+              <Pressable
+                accessibilityRole="tab"
+                accessibilityLabel={`Kamus ${cat.name}`}
+                accessibilityState={{ selected: isSelected }}
+                onPress={() => onSelectCategory(cat.id)}
+                style={({ pressed }) => [
+                  styles.categoryCard,
+                  isTablet && styles.categoryCardTablet,
+                  useLargeCategories && styles.categoryCardLarge,
+                  renderCategoryAccessory && styles.editableCategory,
+                  isSelected && styles.categorySelected,
+                  pressed && styles.pressed,
                 ]}
               >
-                {cat.name}
-              </Text>
-            </Pressable>
+                <PecsPlaceholder
+                  size={placeholderSize}
+                  lineColor={isSelected ? '#111827' : '#6B7280'}
+                  backgroundColor={cat.color}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.categoryLabel,
+                    isTablet && styles.categoryLabelTablet,
+                    isLandscape && styles.categoryLabelLandscape,
+                    useLargeCategories && styles.categoryLabelLarge,
+                    isSelected && styles.categoryLabelSelected,
+                  ]}
+                >
+                  {cat.name}
+                </Text>
+              </Pressable>
+              {renderCategoryAccessory?.(cat)}
+            </View>
           );
         })}
       </ScrollView>
@@ -159,6 +177,8 @@ export function CategoryBar({
         style={({ pressed }) => [
           styles.arrowButton,
           isTablet && styles.arrowButtonTablet,
+          isLandscape && styles.arrowButtonLandscape,
+          useLargeCategories && styles.arrowButtonLarge,
           !canGoRight && styles.arrowDisabled,
           pressed && canGoRight && styles.pressed,
         ]}
@@ -182,6 +202,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
   },
+  containerLandscape: {
+    paddingVertical: 6,
+  },
   arrowButton: {
     width: 52,
     height: 72,
@@ -196,6 +219,12 @@ const styles = StyleSheet.create({
     width: 60,
     height: 80,
     borderRadius: 10,
+  },
+  arrowButtonLandscape: {
+    height: 64,
+  },
+  arrowButtonLarge: {
+    height: 88,
   },
   arrowDisabled: {
     backgroundColor: '#4B5563',
@@ -230,6 +259,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
+  categoryCardLarge: {
+    minWidth: 112,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  editableCategory: {
+    paddingRight: 52,
+  },
   categorySelected: {
     backgroundColor: '#4B5563',
     borderWidth: 1.5,
@@ -244,6 +281,13 @@ const styles = StyleSheet.create({
   },
   categoryLabelTablet: {
     fontSize: 14,
+    marginTop: 6,
+  },
+  categoryLabelLandscape: {
+    marginTop: 4,
+  },
+  categoryLabelLarge: {
+    fontSize: 16,
     marginTop: 6,
   },
   categoryLabelSelected: {
