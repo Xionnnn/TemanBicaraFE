@@ -3,10 +3,10 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensio
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../auth/AuthProvider';
-import { saveAccountWord } from '../../catalog/catalogData';
+import { changeAccountAsset, deleteAccountDictionary, saveAccountDictionary, saveAccountWord } from '../../catalog/catalogData';
 import { pickLibraryImage } from '../../catalog/imagePicker';
 import { useCatalog } from '../../catalog/useCatalog';
-import type { CatalogAsset, CatalogDictionary, WordRequest } from '../../catalog/types';
+import type { AssetChange, CatalogAsset, CatalogDictionary, DictionarySave, WordRequest } from '../../catalog/types';
 import { Action } from '../AuthForm';
 import { HomeIcon } from '../pecs/PecsIcons';
 import { CatalogAssetGrid } from './CatalogAssetGrid';
@@ -29,6 +29,7 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
   const [editingAsset, setEditingAsset] = useState<CatalogAsset | null>(null);
   const [creating, setCreating] = useState(false);
   const [gridRevision, setGridRevision] = useState(0);
+  const [notice, setNotice] = useState('');
 
   const goHome = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
@@ -49,6 +50,24 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
     setGridRevision((value) => value + 1);
     return { label, refreshed };
   };
+  async function reloadSaved() {
+    try { await refresh(); setNotice(''); }
+    catch { setNotice('Perubahan sudah tersimpan. Buka ulang katalog untuk memperbarui tampilan.'); }
+    setGridRevision(value => value + 1);
+  }
+  async function saveDictionary(request: DictionarySave, create: boolean) {
+    await controller.withAccount(accountId, storage => saveAccountDictionary(storage, request, create));
+    await reloadSaved();
+    setSelectedId(request.dictionaryId);
+  }
+  async function deleteDictionary(id: string) {
+    await controller.withAccount(accountId, storage => deleteAccountDictionary(storage, id));
+    await reloadSaved();
+  }
+  async function saveAsset(request: AssetChange) {
+    await controller.withAccount(accountId, storage => changeAccountAsset(storage, request));
+    await reloadSaved();
+  }
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
@@ -71,6 +90,7 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
       </View>
 
       <View style={styles.body}>
+        {!!notice && <Text accessibilityRole="alert" style={styles.status}>{notice}</Text>}
         {state.status === 'loading' && (
           <View style={styles.center}>
             <ActivityIndicator color="#FFFFFF" />
@@ -124,13 +144,15 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
         />
       )}
       {creatingDictionary && catalog && (
-        <CreateDictionaryModal pickImage={pickLibraryImage} onClose={() => setCreatingDictionary(false)} />
+        <CreateDictionaryModal pickImage={pickLibraryImage} onSave={request => saveDictionary(request, true)}
+          onClose={() => setCreatingDictionary(false)} />
       )}
       {editingDictionary && catalog && <EditDictionaryModal key={editingDictionary.id}
         dictionary={editingDictionary} dictionaries={catalog.dictionaries} pickImage={pickLibraryImage}
+        onSave={request => saveDictionary(request, false)} onDelete={() => deleteDictionary(editingDictionary.id)}
         onClose={() => setEditingDictionary(null)} />}
       {editingAsset && catalog && <EditAssetModal key={editingAsset.id} asset={editingAsset}
-        pickImage={pickLibraryImage} onClose={() => setEditingAsset(null)} />}
+        pickImage={pickLibraryImage} onSave={saveAsset} onClose={() => setEditingAsset(null)} />}
     </SafeAreaView>
   );
 }

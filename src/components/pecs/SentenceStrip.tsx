@@ -1,6 +1,7 @@
 import { useRef, type ElementRef } from 'react';
 import {
   Pressable,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -55,11 +56,12 @@ export function SentenceStrip({ items, onRemoveItem }: SentenceStripProps) {
                 pressed && styles.cardPressed,
               ]}
             >
-              <PecsPlaceholder
+              {item.card.image ? <Image source={item.card.image} resizeMode="contain" resizeMethod="resize"
+                accessible={false} style={{ width: placeholderSize, height: placeholderSize }} /> : <PecsPlaceholder
                 size={placeholderSize}
                 lineColor="#374151"
                 backgroundColor="#F9FAFB"
-              />
+              />}
               <Text
                 numberOfLines={1}
                 style={[styles.cardLabel, isTablet && styles.cardLabelTablet, isLandscape && styles.cardLabelLandscape]}

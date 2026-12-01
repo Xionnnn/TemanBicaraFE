@@ -6,6 +6,8 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { useState } from 'react';
+import { AppDialog, DialogActions } from '../AppDialog';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../auth/AuthProvider';
@@ -18,6 +20,7 @@ export function HomeView() {
 
   const isTablet = width >= 600;
   const isTeacher = snapshot.account?.role === 'Teacher';
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   const handleLogout = () => {
     void controller.logout().catch(() => undefined);
@@ -86,7 +89,7 @@ export function HomeView() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Keluar Akun"
-                  onPress={handleLogout}
+                  onPress={() => setLogoutOpen(true)}
                   style={({ pressed }) => [
                     styles.logoutButton,
                     isTablet && styles.logoutButtonTablet,
@@ -164,7 +167,7 @@ export function HomeView() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Keluar Akun"
-                  onPress={handleLogout}
+                  onPress={() => setLogoutOpen(true)}
                   style={({ pressed }) => [
                     styles.logoutButton,
                     isTablet && styles.logoutButtonTablet,
@@ -180,6 +183,10 @@ export function HomeView() {
           </View>
         </View>
       </ScrollView>
+      {logoutOpen && <AppDialog title="Keluar Akun?" description="Keluar dari akun dan kembali ke halaman masuk?"
+        onClose={() => setLogoutOpen(false)}>
+        <DialogActions onCancel={() => setLogoutOpen(false)} onConfirm={handleLogout} confirmLabel="Konfirmasi keluar akun" />
+      </AppDialog>}
     </SafeAreaView>
   );
 }

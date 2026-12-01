@@ -1,5 +1,5 @@
-import { useEffect, useState, type PropsWithChildren } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
+import { useEffect, useState, type PropsWithChildren, type ReactNode } from 'react';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions,
   type AccessibilityState, type StyleProp, type ViewStyle } from 'react-native';
 import { Check, X } from 'lucide-react-native';
 
@@ -18,8 +18,9 @@ export function DialogButton({ label, onPress, children, style, disabled = false
   );
 }
 
-export function AppDialog({ title, description, onClose, children }:
-  PropsWithChildren<{ title: string; description: string; onClose: () => void }>) {
+export function AppDialog({ title, description, onClose, children, icon }:
+  PropsWithChildren<{ title: string; description: string; onClose: () => void; icon?: ReactNode }>) {
+  const tablet = useWindowDimensions().width >= 600;
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const handleKey = (event: KeyboardEvent) => {
@@ -32,9 +33,10 @@ export function AppDialog({ title, description, onClose, children }:
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <ScrollView key={title} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.modalScroll}>
-          <View accessibilityViewIsModal style={styles.dialog}>
-            <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-            <Text style={styles.description}>{description}</Text>
+          <View accessibilityViewIsModal style={[styles.dialog, tablet && styles.dialogTablet]}>
+            {icon}
+            <Text accessibilityRole="header" style={[styles.title, tablet && styles.titleTablet]}>{title}</Text>
+            <Text style={[styles.description, tablet && styles.descriptionTablet]}>{description}</Text>
             {children}
           </View>
         </ScrollView>
@@ -69,6 +71,9 @@ const styles = StyleSheet.create({
   dialog: { width: '100%', maxWidth: 480, padding: 20, gap: 16,
     backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#D1D5DB', borderRadius: 16 },
   title: { color: '#111827', fontSize: 23, fontWeight: '700', textAlign: 'center' },
+  dialogTablet: { maxWidth: 600, padding: 24 },
+  titleTablet: { fontSize: 28 },
+  descriptionTablet: { fontSize: 18, lineHeight: 26 },
   description: { color: '#4B5563', fontSize: 15, lineHeight: 22, textAlign: 'center' },
   actions: { flexDirection: 'row', gap: 12, marginTop: 4 },
   action: { flex: 1, minHeight: 60 },

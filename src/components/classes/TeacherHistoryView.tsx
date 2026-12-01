@@ -38,6 +38,7 @@ export function TeacherHistoryView({ accountId, classroom, onBack, onHome }:
     classesApi.activitySummary(credential, classroom.id, signal), [classroom.id]);
   const query = useClassQuery(accountId, load);
   const report = !query.loading && !query.error ? query.data : undefined;
+  const hasHistory = report?.students.some(student => student.messageCount > 0) ?? false;
   const { width, fontScale } = useWindowDimensions();
   const sideBySide = width >= 900 && fontScale <= 1.3;
   const mostUsed = (report?.students ?? []).map((student) => {
@@ -59,13 +60,16 @@ export function TeacherHistoryView({ accountId, classroom, onBack, onHome }:
         {report.students.some(student => student.ignoredMessageCount > 0) && <Text accessibilityRole="alert" style={styles.warning}>
           Sebagian aktivitas tidak dapat dihitung karena format datanya belum didukung. Angka di bawah hanya mencakup aktivitas yang dapat dihitung.
         </Text>}
-        <View style={[styles.charts, sideBySide && styles.chartsWide]}>
+        {!hasHistory && <Text style={styles.empty}>{report.students.length
+          ? 'Belum ada riwayat kelas dan siswa yang dapat ditampilkan dari data server.' : 'Belum ada siswa dalam kelas ini.'}</Text>}
+        {hasHistory && <><View style={[styles.charts, sideBySide && styles.chartsWide]}>
           <ActivityChart title="Kata yang paling sering digunakan" caption="Frekuensi penggunaan kata teratas setiap siswa." bars={mostUsed} />
           <ActivityChart title="Jumlah Kata per Siswa" caption="Total penggunaan kata setiap siswa." bars={totals} />
         </View>
         <Text accessibilityRole="header" style={styles.title}>Riwayat Per Siswa</Text>
         {report.students.length === 0 && <Text style={styles.empty}>Belum ada siswa dalam kelas ini.</Text>}
         {report.students.map(student => <StudentHistory key={student.id} student={student} />)}
+        </>}
       </>}
     </TeacherDetailLayout>
   );

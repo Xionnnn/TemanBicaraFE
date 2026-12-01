@@ -1,4 +1,13 @@
-export const DATABASE_VERSION = 1;
+import type { SQLiteDatabase } from 'expo-sqlite';
+
+export const DATABASE_VERSION = 2;
+
+export const MIGRATION_2 = `
+  ALTER TABLE dictionaries ADD COLUMN dictionary_image_path TEXT;
+  ALTER TABLE assets ADD COLUMN builtin_path TEXT;
+  UPDATE assets SET builtin_path = path WHERE source_type = 'builtin';
+  CREATE TABLE app_metadata (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+`;
 
 export const INITIAL_SCHEMA = `
   CREATE TABLE sessions (
@@ -51,4 +60,18 @@ export const INITIAL_SCHEMA = `
     ON event_logs(sessionid, created_at);
   CREATE INDEX assets_dictionaries_dictionary_display_order
     ON assets_dictionaries(dictionariesid, display_order);
-`;
+` + MIGRATION_2;
+
+export async function migrateDatabase(transaction: SQLiteDatabase): Promise<void> {
+  const version = (await transaction.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version ?? 0;
+  if (version > DATABASE_VERSION) throw new Error('This database was created by a newer version of TemanBicara.');
+  if (version === DATABASE_VERSION) return;
+  if (version === 0) await transaction.execAsync(INITIAL_SCHEMA);
+  else {
+    const columns = await transaction.getAllAsync<{ name: string }>('PRAGMA table_info(assets)');
+    // Keep pre-ERD accounts open for online features; the catalog's schema guard rejects their legacy labels.
+    if (!columns.some(column => column.name === 'default_name')) return;
+    await transaction.execAsync(MIGRATION_2);
+  }
+  await transaction.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
+}

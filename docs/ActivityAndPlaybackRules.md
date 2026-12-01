@@ -1,5 +1,14 @@
 # Activity Events and Playback
 
+December 1, 2026: the local history reader now uses valid `message_completed`
+payloads for this account during the last 72 hours. Items may also carry an optional
+local image snapshot `{ "image": { "path": "custom-images/<uuid>.jpg", "sourceType": "custom" } }`.
+Before asset changes, missing snapshots on existing valid message items are filled
+with the previous picture reference in the same transaction, preserving historical
+labels, IDs and occurrence times. These local image references do not upload bytes
+or define a sync contract. See [flow alignment](ActivityFlowAlignment.md).
+Sentence playback and activity writing remain excluded from that change.
+
 These rules supplement [AGENTS.md](../AGENTS.md). They describe agreed behavior,
 not implemented functionality; inspect current code and [implementation status](ImplementationStatus.md).
 

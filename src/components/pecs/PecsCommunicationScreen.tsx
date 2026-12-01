@@ -1,26 +1,32 @@
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { CategoryBar } from './CategoryBar';
 import { PecsCardGrid } from './PecsCardGrid';
 import { PecsHeader } from './PecsHeader';
 import { SentenceStrip } from './SentenceStrip';
-import { MOCK_CARDS, MOCK_CATEGORIES } from './mockData';
+import { useCatalog } from '../../catalog/useCatalog';
+import { resolveAssetImage } from '../../catalog/images';
+import { Action } from '../AuthForm';
 import type { PecsCard, SentenceItem } from './types';
 
-export function PecsCommunicationScreen() {
+export function PecsCommunicationScreen({ accountId }: { accountId: string }) {
   const router = useRouter();
   const [sentenceItems, setSentenceItems] = useState<SentenceItem[]>([]);
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string>(
-    MOCK_CATEGORIES[0]?.id ?? ''
-  );
+  const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const { state, retry } = useCatalog(accountId);
+  const catalog = state.status === 'ready' ? state.catalog : null;
+  const selectedId = catalog?.dictionaries.find(dictionary => dictionary.id === selectedCategoryId)?.id
+    ?? catalog?.dictionaries[0]?.id ?? '';
   const [speechFeedback, setSpeechFeedback] = useState<string | null>(null);
 
   // Filter cards by selected category
   const filteredCards = useMemo(() => {
-    return MOCK_CARDS.filter((card) => card.category === selectedCategoryId);
-  }, [selectedCategoryId]);
+    return (catalog?.assetsByDictionary[selectedId] ?? []).map(card => ({
+      id: card.id, name: card.name, category: selectedId, image: resolveAssetImage(card),
+    }));
+  }, [catalog, selectedId]);
 
   // Append card to sentence strip
   const handleSelectCard = (card: PecsCard) => {
@@ -78,11 +84,20 @@ export function PecsCommunicationScreen() {
 
         {/* Category Bar ("Kamus") with Left/Right Arrows */}
         <CategoryBar
-          categories={MOCK_CATEGORIES}
-          selectedCategoryId={selectedCategoryId}
+          categories={catalog?.dictionaries ?? []}
+          selectedCategoryId={selectedId}
           onSelectCategory={setSelectedCategoryId}
           largeTabletLandscape
         />
+
+        {state.status === 'loading' && <ActivityIndicator accessibilityLabel="Memuat katalog" color="#FFFFFF" />}
+        {state.status === 'error' && <View style={{ padding: 16, gap: 8 }}>
+          <Text accessibilityRole="alert" style={{ color: '#FFFFFF' }}>Katalog belum dapat dimuat.</Text>
+          <Action title="Coba lagi" onPress={retry} />
+        </View>}
+        {catalog && filteredCards.length === 0 && <Text style={{ color: '#FFFFFF', padding: 16, textAlign: 'center' }}>
+          {catalog.dictionaries.length ? 'Kamus ini belum berisi gambar.' : 'Belum ada kamus gambar.'}
+        </Text>}
 
         {/* 2x2 Grid of Picture Cards with Up/Down Arrows */}
         <PecsCardGrid

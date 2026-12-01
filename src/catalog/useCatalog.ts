@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { useAuth } from '../auth/AuthProvider';
 import { loadAccountCatalog } from './catalogData';
 import { CatalogError } from './catalogStore';
@@ -16,7 +17,7 @@ type CatalogState =
 export function useCatalog(accountId: string) {
   const { controller } = useAuth();
   const [state, setState] = useState<CatalogState>({ status: 'loading' });
-  const [attempt, setAttempt] = useState(0);
+  const retryRead = useRef<() => void>(() => undefined);
   const mounted = useRef(false);
 
   useEffect(() => {
@@ -24,23 +25,29 @@ export function useCatalog(accountId: string) {
     return () => { mounted.current = false; };
   }, []);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     let active = true;
-    controller.withAccount(accountId, loadAccountCatalog).then(
-      (catalog) => { if (active) setState({ status: 'ready', catalog }); },
-      (error: unknown) => {
-        if (active) setState({
-          status: 'error',
-          legacySchema: error instanceof CatalogError && error.code === 'legacy_schema',
-        });
-      },
-    );
+    let request = 0;
+    function read() {
+      const current = ++request;
+      setState({ status: 'loading' });
+      controller.withAccount(accountId, loadAccountCatalog).then(
+        (catalog) => { if (active && current === request) setState({ status: 'ready', catalog }); },
+        (error: unknown) => {
+          if (active && current === request) setState({
+            status: 'error',
+            legacySchema: error instanceof CatalogError && error.code === 'legacy_schema',
+          });
+        },
+      );
+    }
+    retryRead.current = read;
+    read();
     return () => { active = false; };
-  }, [controller, accountId, attempt]);
+  }, [controller, accountId]));
 
   const retry = useCallback(() => {
-    setState({ status: 'loading' });
-    setAttempt((value) => value + 1);
+    retryRead.current();
   }, []);
 
   /** Reloads saved data while the current catalog stays on screen. Rejects on failure. */

@@ -4,6 +4,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Pressable,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -142,11 +143,12 @@ export function CategoryBar({
                   pressed && styles.pressed,
                 ]}
               >
-                <PecsPlaceholder
+                {cat.imageUri ? <Image source={{ uri: cat.imageUri }} resizeMode="contain" resizeMethod="resize"
+                  accessible={false} style={{ width: placeholderSize, height: placeholderSize, backgroundColor: cat.color }} /> : <PecsPlaceholder
                   size={placeholderSize}
                   lineColor={isSelected ? '#111827' : '#6B7280'}
                   backgroundColor={cat.color}
-                />
+                />}
                 <Text
                   numberOfLines={1}
                   style={[

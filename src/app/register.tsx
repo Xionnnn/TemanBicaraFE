@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { useAuth } from '../auth/AuthProvider';
 import { ApiError, authApi } from '../auth/api';
-import type { Account } from '../auth/session';
+import type { Account, StoredSession } from '../auth/session';
 import { Action, AuthForm, Field, Message, styles } from '../components/AuthForm';
 
 export default function RegisterScreen() {
-  const { snapshot, online, setVerification } = useAuth();
+  const { snapshot, online, controller } = useAuth();
   const router = useRouter();
   const [role, setRole] = useState<Account['role'] | null>(null);
   const [username, setUsername] = useState('');
@@ -17,6 +17,7 @@ export default function RegisterScreen() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
+  const [registered, setRegistered] = useState<StoredSession | null>(null);
   if (snapshot.phase === 'signedIn') return <Redirect href="/home" />;
 
   async function submit() {
@@ -30,18 +31,22 @@ export default function RegisterScreen() {
     setBusy(true);
     setError('');
     try {
-      const challenge = await authApi.register({ username: username.trim(), password, confirmPassword,
+      const session = await authApi.register({ username: username.trim(), password, confirmPassword,
         email: email.trim().toLowerCase(), role });
-      setVerification(challenge);
+      setRegistered(session);
       setPassword(''); setConfirmPassword('');
-      router.replace('/verify-email');
     } catch (failure) {
       setPassword(''); setConfirmPassword('');
-      if (failure instanceof ApiError && failure.verification) {
-        setVerification({ ...failure.verification, notice: failure.message });
-        router.replace('/verify-email');
-      } else setError(failure instanceof ApiError ? failure.message : 'Pendaftaran belum berhasil. Coba lagi.');
+      setError(failure instanceof ApiError ? failure.message : 'Pendaftaran belum berhasil. Coba lagi.');
     } finally { submitting.current = false; setBusy(false); }
+  }
+
+  async function confirmRegistration() {
+    if (!registered || submitting.current) return;
+    submitting.current = true; setBusy(true); setError('');
+    try { await controller.signIn(async () => registered); }
+    catch { setError('Akun sudah dibuat, tetapi penyimpanan akun belum dapat dibuka. Coba lagi.'); }
+    finally { submitting.current = false; setBusy(false); }
   }
 
   return <AuthForm>
@@ -64,9 +69,17 @@ export default function RegisterScreen() {
     <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none"
       autoComplete="email" textContentType="emailAddress" maxLength={254} editable={!busy} />
     <Message>{error || (!online ? 'Pendaftaran memerlukan koneksi internet.' : '')}</Message>
-    <Action title="Daftar" busy={busy} disabled={!online} onPress={() => { void submit(); }} />
+    <Action title="Daftar" busy={busy} disabled={!online || !!registered} onPress={() => { void submit(); }} />
     <Pressable accessibilityRole="link" disabled={busy} style={styles.link} onPress={() => router.replace('/')}>
       <Text style={styles.linkText}>Sudah memiliki akun? Masuk</Text>
     </Pressable>
+    <Modal visible={!!registered} transparent animationType="fade" onRequestClose={() => { void confirmRegistration(); }}>
+      <View style={styles.overlay}><View accessibilityViewIsModal style={styles.modal}>
+        <Text accessibilityRole="header" style={styles.success}>Pendaftaran Berhasil!</Text>
+        <Text style={styles.body}>Akun Anda sudah dibuat. Konfirmasi untuk membuka halaman utama.</Text>
+        <Message>{error}</Message>
+        <Action title="Konfirmasi" busy={busy} onPress={() => { void confirmRegistration(); }} />
+      </View></View>
+    </Modal>
   </AuthForm>;
 }

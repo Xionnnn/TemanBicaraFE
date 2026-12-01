@@ -7,6 +7,7 @@ import {
   type TextStyle,
   type ViewStyle,
   Pressable,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -47,7 +48,7 @@ const LANDSCAPE_CARD_PADDING = 8;
 const LANDSCAPE_LABEL_MARGIN = 6;
 const LANDSCAPE_LABEL_LINE_HEIGHT = 28;
 
-export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'>>({ cards, onSelectCard, renderCard,
+export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'> & { image?: PecsCard['image'] }>({ cards, onSelectCard, renderCard,
   pagination, previousLabel = 'Kartu sebelumnya', nextLabel = 'Kartu berikutnya',
   listLabel = 'Daftar kartu PECS', footer, largeNavigation = false }: PecsCardGridProps<T>) {
   const scrollViewRef = useRef<ElementRef<typeof ScrollView>>(null);
@@ -191,11 +192,13 @@ export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'>>({ cards, o
               pressed && styles.cardPressed,
             ]}
           >
-            <PecsPlaceholder
+            {card.image ? <Image source={card.image}
+              resizeMode="contain" resizeMethod="resize" accessible={false}
+              style={{ width: placeholderSize, height: placeholderSize }} /> : <PecsPlaceholder
               size={placeholderSize}
               lineColor="#1F2937"
               backgroundColor="#F3F4F6"
-            />
+            />}
             <Text
               numberOfLines={cardLayout.labelLines}
               style={cardLayout.labelStyle}

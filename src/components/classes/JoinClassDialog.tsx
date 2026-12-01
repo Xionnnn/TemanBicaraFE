@@ -4,7 +4,7 @@ import { ApiError } from '../../auth/api';
 import { classesApi, isClassCode, normalizeClassCode, type ClassSummary } from '../../classes/api';
 import { useClassMutation } from '../../classes/useClassRequests';
 import { useCodeCountdown } from '../../classes/useCodeCountdown';
-import { AppDialog, DialogActions } from '../AppDialog';
+import { AppDialog, DialogActions, DialogButton } from '../AppDialog';
 
 export function JoinClassDialog({ accountId, onClose, onJoined }:
   { accountId: string; onClose: () => void; onJoined: (classroom: ClassSummary) => void }) {
@@ -13,6 +13,7 @@ export function JoinClassDialog({ accountId, onClose, onJoined }:
   const [fieldError, setFieldError] = useState('');
   const [focused, setFocused] = useState(false);
   const [retryAt, setRetryAt] = useState(0);
+  const [joined, setJoined] = useState<ClassSummary | null>(null);
   const retrySeconds = useCodeCountdown(retryAt);
   function close() { if (!mutation.busy) onClose(); }
   async function join() {
@@ -24,10 +25,16 @@ export function JoinClassDialog({ accountId, onClose, onJoined }:
     setFieldError('');
     Keyboard.dismiss();
     const result = await mutation.run((credential, signal) => classesApi.join(credential, code, signal));
-    if (result.ok) onJoined(result.value);
+    if (result.ok) setJoined(result.value);
     else if (result.error instanceof ApiError && result.error.status === 429)
       setRetryAt(performance.now() + (result.error.resendAfter ?? 60) * 1000);
   }
+  if (joined) return <AppDialog title="Berhasil Bergabung" description={`Anda sudah tergabung dalam ${joined.className}.`}
+    onClose={() => onJoined(joined)}>
+    <DialogButton label="Konfirmasi berhasil bergabung" onPress={() => onJoined(joined)}>
+      <Text style={styles.label}>OK</Text>
+    </DialogButton>
+  </AppDialog>;
   return (
     <AppDialog title="Masuk ke Kelas" description="Masukkan kode kelas yang masih aktif dari guru Anda." onClose={close}>
       <Text style={styles.label}>Kode Kelas</Text>

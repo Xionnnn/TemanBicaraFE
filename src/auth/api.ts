@@ -137,7 +137,7 @@ function request<T>(path: string, validate: (value: unknown) => value is T,
 
 export const authApi = {
   register: (data: { username: string; password: string; confirmPassword: string; email: string; role: Account['role'] }) =>
-    request('register', isVerification, data),
+    request('register', isSession, data),
   verify: (verificationTicket: string, code: string) => request('verify-email', isEmpty, { verificationTicket, code }),
   resend: (verificationTicket: string) => request('resend-verification', isVerification, { verificationTicket }),
   login: (username: string, password: string) => request('login', isSession, { username, password }),

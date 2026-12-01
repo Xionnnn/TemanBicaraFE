@@ -48,14 +48,15 @@ Example for a future authenticated caller:
 
 ```ts
 import { openUserDatabase } from '../database/database';
+import { withDatabase } from '../database/workQueue';
 
 // Run after authenticating/restoring the active account; reuse this connection.
 const local = await openUserDatabase(authenticatedUser.id);
 
-const sessions = await local.database.getAllAsync(
+const sessions = await withDatabase(local.database, () => local.database.getAllAsync(
   'SELECT * FROM sessions WHERE user_id = ? ORDER BY started_at DESC',
   local.userId,
-);
+));
 
 // On logout/account switch: first stop sync and finish/cancel outstanding queries.
 await local.database.closeAsync();
@@ -98,6 +99,34 @@ await local.database.closeAsync();
 - Update storage documentation and schema tests whenever storage behavior changes.
 
 ## Current schema
+
+December 1, 2026: version 2 upgrades the post-October-27 version 1 schema in a
+transaction on the account connection before it is exposed. It preserves all existing rows, foreign keys, occurrence
+times and receipt times. Fresh databases include the same upgrade. Added local
+extensions are `dictionaries.dictionary_image_path` (nullable cover reference),
+`assets.builtin_path` (original builtin image reference), and technical table
+`app_metadata` (one-time starter initialization). These are explicit extensions
+to the five Hot ERD domain tables, with no Cold schema change.
+After deleting every dictionary, reopening keeps the catalog empty.
+
+Catalog reads/writes are serialized per database and run within the active account's
+`withAccount` work. Image revisions get independent UUID file names. Dictionary
+deletion removes its memberships but keeps asset rows; custom asset deletion removes
+all memberships and the asset row. Before image edits/reset/deletion, existing
+valid message items without an image snapshot gain the previous path/source type.
+Labels, order, event IDs and occurrence times are retained. Updated payloads get
+the current `updated_at`; old image files remain for local history.
+
+Expo SDK 58's `withExclusiveTransactionAsync` creates another connection, which
+does not inherit connection-scoped `foreign_keys`. Catalog transactions therefore
+use `withTransactionAsync` on the initialized account connection. Every local read
+and write goes through `withDatabase`, preventing queries from interleaving with
+these transactions. Future local activity writers must use the same queue.
+
+The earlier pre-October-27 schema is left unchanged at version 1 so online account
+features remain accessible. The catalog refuses its competing label fields until
+a separate conversion decision is made; no data is reset. The following version 1
+description is retained as migration history.
 
 The initial version 1 schema now defines the five tables in the latest Hot ERD: `sessions`, `event_logs`,
 `assets`, `dictionaries`, and `assets_dictionaries`. It replaces `assets.label`

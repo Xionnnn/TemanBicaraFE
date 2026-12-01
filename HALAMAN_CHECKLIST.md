@@ -1,6 +1,13 @@
 # TemanBicara Page Checklist
 
-Last inspected: November 26, 2026.
+Last inspected: December 1, 2026. Dated verification entries below retain their original scope.
+
+December 1, 2026 Activity Diagram alignment: catalogue communication and usage
+history now read account SQLite; dictionary and image editors persist their
+confirmed actions. Registration, logout, reset expiry and class success dialogs
+follow the revised activities. Earlier preview-only notes below are historical.
+TTS, activity creation and sync remain unfinished/excluded. See
+[flow alignment](docs/ActivityFlowAlignment.md) for details and current verification.
 
 December 1, 2026 report integration: the Teacher history action now opens
 [Riwayat Kelas dan Siswa](src/components/classes/TeacherHistoryView.tsx), reading
@@ -55,20 +62,27 @@ snapshot, not a claim that every feature is connected to real data or ready for 
 
 ## Route pages already created
 
-All 11 route pages have UI. The three former placeholder routes now render previews.
+December 1 verification: direct registration, logout/class success dialogs,
+authenticated catalog persistence and process restart/account isolation passed
+in Android Expo Go. Dictionary/image dialogs and communication were checked on
+tablet landscape 1920x1200, including 200% text. See
+[flow verification](docs/ActivityFlowAlignment.md); physical devices and the wider
+verification items below remain separate.
+
+All 11 route pages have UI. Their current data sources and remaining limits are listed below.
 The root layout is navigation infrastructure and is not counted as a page.
 
 - [x] [Masuk](src/app/index.tsx) (`/`): username/password form, validation, and existing login API flow.
-- [x] [Daftar](src/app/register.tsx) (`/register`): Guru/Siswa selection, registration fields, validation, and existing registration API flow.
-- [x] [Verifikasi Email](src/app/verify-email.tsx) (`/verify-email`): verification code, resend countdown, and existing verification API flow.
+- [x] [Daftar](src/app/register.tsx) (`/register`): Guru/Siswa selection, validation, direct registration API, success confirmation, and account opening/Home.
+- [x] [Verifikasi Email](src/app/verify-email.tsx) (`/verify-email`): legacy verification screen; no longer required by registration/login.
 - [x] [Lupa Password](src/app/forgot-password.tsx) (`/forgot-password`): email form and OTP dialog for the existing recovery flow.
 - [x] [Ganti Password](src/app/reset-password.tsx) (`/reset-password`): password/confirmation form and existing reset API flow.
 - [x] [Beranda Guru dan Siswa](src/app/home.tsx) (`/home`): both role-specific menus exist under one route; rendered by [HomeView](src/components/home/HomeView.tsx).
-- [x] [Katalog Gambar / PECS](src/app/pecs.tsx) (`/pecs`): UI preview with category browsing, sentence composition, individual removal, and clear. Cards are mock data; the speaker action displays text instead of playing audio.
-- [x] [Pengaturan Katalog](src/app/catalog-settings.tsx) (`/catalog-settings`): dictionary/card browsing and adding a word use existing account-scoped SQLite/image storage. Dictionary creation/editing, ordering, custom image editing/deletion, and builtin image reset have explicitly unsaved UI previews.
-- [x] [Kelas dan Siswa, Guru](src/app/teacher-classes.tsx) (`/teacher-classes`): UI preview with a class table, class creation/deletion, student lists/removal, example class codes, class charts, and per-student word-frequency tables. Counts follow temporary student-list changes.
-- [x] [Riwayat Penggunaan, Siswa](src/app/usage-history.tsx) (`/usage-history`): UI preview with example sentences, placeholder timestamps, wrapping picture cards, and an empty-list view. It does not read actual activity records.
-- [x] [Pengaturan Kelas, Siswa](src/app/class-settings.tsx) (`/class-settings`): UI preview with a class table, join-code form, removal confirmation, and empty-list view. `CONTOH` adds `Kelas2` temporarily.
+- [x] [Katalog Gambar / PECS](src/app/pecs.tsx) (`/pecs`): account SQLite dictionaries/cards/images, browsing, sentence composition, individual removal, clear, and real empty/loading/error states. Speaker remains visual-only; activity writing is unfinished.
+- [x] [Pengaturan Katalog](src/app/catalog-settings.tsx) (`/catalog-settings`): account SQLite/image persistence for word creation, dictionary creation/editing/order/deletion, image edits, custom deletion, and builtin reset.
+- [x] [Kelas dan Siswa, Guru](src/app/teacher-classes.tsx) (`/teacher-classes`): API-backed classes, student rosters, creation/deletion/removal, join codes, and server activity reports.
+- [x] [Riwayat Penggunaan, Siswa](src/app/usage-history.tsx) (`/usage-history`): account SQLite message history during the last 72 hours, timestamps, ordered/repeated picture cards, pagination and empty/error states. Communication does not yet generate message events.
+- [x] [Pengaturan Kelas, Siswa](src/app/class-settings.tsx) (`/class-settings`): API-backed memberships, joining with valid class codes, success confirmation, leaving and empty/error states.
 
 The authentication entries confirm existing UI and API wiring. They do not certify
 live email delivery or end-to-end backend operation.
@@ -77,32 +91,31 @@ live email delivery or end-to-end backend operation.
 
 These are part of existing pages, not additional route pages.
 
-- [x] [Pendaftaran Berhasil](src/app/verify-email.tsx): confirmation after successful email verification.
+- [x] [Pendaftaran Berhasil](src/app/register.tsx): confirmation establishes the local account and opens Home.
+- [x] [Konfirmasi Logout](src/components/home/HomeView.tsx): cancel or confirm before closing the account.
 - [x] [Masukkan OTP Email](src/app/forgot-password.tsx): recovery code, resend countdown, cancel, and confirm.
 - [x] [Password Berhasil Diganti](src/app/reset-password.tsx): confirmation and return to login.
 - [x] [Membuat Kata Baru](src/components/catalog/CreateWordModal.tsx): gallery image, word label, saved-word selection, validation, cancel, and local save.
 - [x] [Kata Tersimpan](src/components/catalog/CreateWordModal.tsx): confirmation within the word-creation modal.
 - [x] [Membuat Kamus Baru](src/components/catalog/CreateDictionaryModal.tsx): gallery image, name, hex color, named color choices, validation, and cancel. The Buat Kamus action opens this dialog.
-- [x] [Pratinjau Kamus Baru](src/components/catalog/CreateDictionaryModal.tsx): image/name/color preview with edit and close actions. It does not save a dictionary or image to account storage.
-- [x] [Tambah Kelas, Guru](src/components/classes/TeacherClassesScreen.tsx): class-name form with temporary preview data.
-- [x] [Hapus Kelas, Guru](src/components/classes/TeacherClassesScreen.tsx): cancel/confirm removal from the preview list.
-- [x] [Tambah Kelas / Masuk ke Kelas, Siswa](src/components/classes/StudentClassSettingsScreen.tsx): class-code form with empty, incorrect-demo-code, and duplicate feedback.
-- [x] [Keluar dari Kelas, Siswa](src/components/classes/StudentClassSettingsScreen.tsx): cancel/confirm removal from the preview list.
+- [x] [Kamus Berhasil Dibuat](src/components/catalog/CreateDictionaryModal.tsx): confirmation after the cover, dictionary and first position are persisted.
+- [x] [Tambah Kelas, Guru](src/components/classes/TeacherClassesScreen.tsx): API creation followed by a success confirmation dialog.
+- [x] [Hapus Kelas, Guru](src/components/classes/TeacherClassesScreen.tsx): confirmed deletion through the API.
+- [x] [Tambah Kelas / Masuk ke Kelas, Siswa](src/components/classes/JoinClassDialog.tsx): code validation/API joining followed by success confirmation.
+- [x] [Keluar dari Kelas, Siswa](src/components/classes/StudentClassSettingsScreen.tsx): confirmed API membership removal.
 
-## Figma designs completed November 26
+## Figma-derived supporting views
 
-All seven previously missing screens/dialog variants now have UI in their existing
-flows. No supplied page design remains without an implementation. This records UI
-coverage only; persistence, real activity data, and backend classroom operations are
-separate work.
+The seven supporting views first added November 26 now use the data sources below.
+Completed-activity generation and synchronization remain separate work.
 
-- [x] [Modifikasi Kamus](src/components/catalog/EditDictionaryModal.tsx) (`[Siswa] Modifikasi Kamus.png`): image, name, color, order, and deletion preview. Opens from the dictionary pencil button; closing discards the draft.
-- [x] [Konfirmasi Perubahan Urutan Kamus](src/components/catalog/EditDictionaryModal.tsx) (`Confirmation (Modifikasi Kamus).png` and its `- Tab` variant): proposed-order list with cancel/confirm before the unsaved preview. Cancel preserves the form draft.
-- [x] [Modifikasi Gambar Kustom](src/components/catalog/EditAssetModal.tsx) (`[Siswa] Modifikasi Gambar.png`): gallery image, editable label, required-name feedback, and deletion confirmation/preview. Original assets and memberships remain unchanged.
-- [x] [Modifikasi Gambar Bawaan](src/components/catalog/EditAssetModal.tsx) (`[Siswa] (is default image) Modifikasi Gambar.png`): editing and Reset Gambar confirmation/preview. Reset shows the original name/image in the draft; final persistence/history semantics remain unresolved in the asset requirements.
-- [x] [Daftar Siswa dalam Kelas](src/components/classes/TeacherStudentsView.tsx) (`[Guru] (eye) Siswa - Kelas dan Siswa.png`): example student list, add-code action, removal confirmation, empty state, and return navigation.
-- [x] [Kode Kelas untuk Menambah Siswa](src/components/classes/ClassCodeDialog.tsx) (`[Guru] (tambah siswa) Siswa - Kelas dan Siswa.png`): explicitly example `CONTOH` code, five-minute countdown, expiry, renewal, and close. Does not accept joins from other devices.
-- [x] [Riwayat Kelas dan Siswa](src/components/classes/TeacherHistoryView.tsx) (`[Guru] (paper) Kelas - Kelas dan Siswa.png`): labeled example class charts and per-student frequency tables. Charts use horizontal bars so student names, words, and values fit phone widths; they sit side by side when landscape width permits.
+- [x] [Modifikasi Kamus](src/components/catalog/EditDictionaryModal.tsx): persistent cover/name/color/order and confirmed deletion; cancelling ends the action without writes.
+- [x] [Konfirmasi Perubahan Urutan Kamus](src/components/catalog/EditDictionaryModal.tsx): proposed order matching the Phone/Tab confirmation designs, persisted only after confirmation.
+- [x] [Modifikasi Gambar Kustom](src/components/catalog/EditAssetModal.tsx): persistent image/label changes and confirmed global asset deletion, preserving recorded history.
+- [x] [Modifikasi Gambar Bawaan](src/components/catalog/EditAssetModal.tsx): persistent edits and confirmed restoration of original name/path. Bundled builtin picture files are still unavailable.
+- [x] [Daftar Siswa dalam Kelas](src/components/classes/TeacherStudentsView.tsx): API roster, code action, confirmed removal, empty/error states and return navigation.
+- [x] [Kode Kelas untuk Menambah Siswa](src/components/classes/ClassCodeDialog.tsx): API code reuse, ten-minute expiry/countdown, regeneration and cross-device joining.
+- [x] [Riwayat Kelas dan Siswa](src/components/classes/TeacherHistoryView.tsx): API charts/rankings for active members since joining, with refresh, errors and empty-history states.
 
 ## Figma naming differences
 

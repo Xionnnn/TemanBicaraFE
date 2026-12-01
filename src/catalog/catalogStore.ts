@@ -1,7 +1,12 @@
 // Catalog rules and SQLite access for one account's database.
 // Only type imports here, so the Node tests can load this file directly.
 import type { SQLiteDatabase } from 'expo-sqlite';
-import type { Catalog, CatalogAsset, CatalogDictionary, WordRequest } from './types';
+import type { AssetChange, Catalog, CatalogAsset, CatalogDictionary, DictionarySave, WordRequest } from './types';
+
+// Account operations are serialized by withDatabase; keep writes on the connection with foreign_keys enabled.
+function catalogTransaction(db: SQLiteDatabase, work: (transaction: SQLiteDatabase) => Promise<void>) {
+  return db.withTransactionAsync(() => work(db));
+}
 
 export type CatalogErrorCode =
   | 'missing_image'
@@ -122,6 +127,7 @@ type DictionaryRow = {
   dictionary_name: string;
   dictionary_color: string;
   display_order: number;
+  dictionary_image_path: string | null;
 };
 type AssetRow = {
   id: string;
@@ -155,13 +161,12 @@ async function ensureStarterDictionaries(
   starter: StarterCatalog,
   now: () => string,
 ): Promise<void> {
-  const countQuery = 'SELECT COUNT(*) AS count FROM dictionaries';
-  if (((await db.getFirstAsync<{ count: number }>(countQuery))?.count ?? 0) > 0) return;
-
-  await db.withExclusiveTransactionAsync(async (txn) => {
-    if (((await txn.getFirstAsync<{ count: number }>(countQuery))?.count ?? 0) > 0) return;
+  if (await db.getFirstAsync("SELECT value FROM app_metadata WHERE key = 'catalog_initialized'")) return;
+  await catalogTransaction(db, async (txn) => {
+    if (await txn.getFirstAsync("SELECT value FROM app_metadata WHERE key = 'catalog_initialized'")) return;
+    const count = (await txn.getFirstAsync<{ count: number }>('SELECT COUNT(*) AS count FROM dictionaries'))?.count ?? 0;
     const timestamp = now();
-    for (const [index, dictionary] of starter.dictionaries.entries()) {
+    for (const [index, dictionary] of (count === 0 ? starter.dictionaries : []).entries()) {
       await txn.runAsync(
         `INSERT INTO dictionaries
          (id, dictionary_name, created_at, updated_at, display_order, dictionary_color)
@@ -169,6 +174,7 @@ async function ensureStarterDictionaries(
         dictionary.id, dictionary.name, timestamp, timestamp, index, dictionary.color,
       );
     }
+    await txn.runAsync("INSERT INTO app_metadata (key, value) VALUES ('catalog_initialized', '1')");
   });
 }
 
@@ -182,7 +188,7 @@ export async function loadCatalog(
   await ensureStarterDictionaries(db, starter, now);
 
   const dictionaryRows = await db.getAllAsync<DictionaryRow>(
-    `SELECT id, dictionary_name, dictionary_color, display_order
+    `SELECT id, dictionary_name, dictionary_color, display_order, dictionary_image_path
      FROM dictionaries ORDER BY display_order, created_at, id`,
   );
   const assetRows = await db.getAllAsync<AssetRow>(
@@ -200,7 +206,7 @@ export async function loadCatalog(
     defaultName: row.default_name,
     sourceType: row.source_type,
     path: row.path,
-    imageUri: row.source_type === 'custom' && isCustomImagePath(row.path)
+    imageUri: isCustomImagePath(row.path)
       ? resolveImageUri(row.path) : undefined,
   }));
   const assetsById = new Map(assets.map((asset) => [asset.id, asset]));
@@ -210,6 +216,8 @@ export async function loadCatalog(
     name: row.dictionary_name,
     color: row.dictionary_color,
     displayOrder: row.display_order,
+    imagePath: row.dictionary_image_path ?? undefined,
+    imageUri: row.dictionary_image_path ? resolveImageUri(row.dictionary_image_path) : undefined,
   }));
   const assetsByDictionary: Catalog['assetsByDictionary'] = {};
   for (const dictionary of dictionaries) assetsByDictionary[dictionary.id] = [];
@@ -303,7 +311,7 @@ async function createWord(
   const path = customImagePath(request.assetId, request.image.extension);
   try {
     await files.copyIn(request.image.uri, path);
-    await db.withExclusiveTransactionAsync(async (txn) => {
+    await catalogTransaction(db, async (txn) => {
       // Checked again here: another save may have added the word since the first check.
       await assertWordFree(txn, starter, request.dictionaryId, label);
       const timestamp = now();
@@ -328,7 +336,7 @@ async function linkExistingWord(
   request: Extract<WordRequest, { kind: 'existing' }>,
 ): Promise<{ label: string }> {
   let label = '';
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await catalogTransaction(db, async (txn) => {
     // Looked up in this account's database only, so another account's ID is not found.
     const asset = await txn.getFirstAsync<{ asset_name: string }>(
       'SELECT asset_name FROM assets WHERE id = ?', request.assetId,
@@ -356,4 +364,127 @@ export function addWordToDictionary(
   return request.kind === 'existing'
     ? linkExistingWord(db, starter, request)
     : createWord(db, files, starter, request, now);
+}
+
+async function compactOrder(db: SQLiteDatabase, dictionaryId?: string): Promise<void> {
+  if (dictionaryId) {
+    const rows = await db.getAllAsync<{ assetsid: string }>(
+      'SELECT assetsid FROM assets_dictionaries WHERE dictionariesid = ? ORDER BY display_order, assetsid', dictionaryId);
+    for (const [index, row] of rows.entries()) await db.runAsync(
+      'UPDATE assets_dictionaries SET display_order = ? WHERE dictionariesid = ? AND assetsid = ?', index, dictionaryId, row.assetsid);
+  } else {
+    const rows = await db.getAllAsync<{ id: string }>('SELECT id FROM dictionaries ORDER BY display_order, created_at, id');
+    for (const [index, row] of rows.entries()) await db.runAsync('UPDATE dictionaries SET display_order = ? WHERE id = ?', index, row.id);
+  }
+}
+
+async function discardUnreferencedImage(db: SQLiteDatabase, files: CustomImageFiles, path: string) {
+  try {
+    const row = await db.getFirstAsync(`SELECT id FROM assets WHERE path = ?
+      UNION ALL SELECT id FROM dictionaries WHERE dictionary_image_path = ? LIMIT 1`, path, path);
+    if (!row) files.remove(path);
+  } catch { /* Keep the file when persistence cannot be checked. */ }
+}
+
+export async function saveDictionary(db: SQLiteDatabase, files: CustomImageFiles, request: DictionarySave,
+  create: boolean, now: () => string): Promise<void> {
+  if (!request.name.trim()) throw new CatalogError('missing_label');
+  if (!/^#[\da-f]{6}$/i.test(request.color) || !UUID.test(request.dictionaryId)
+    || !UUID.test(request.imageId) || !Number.isInteger(request.position) || request.position < 0)
+    throw new CatalogError('invalid_request');
+  if (create && !request.image) throw new CatalogError('missing_image');
+  if (create && await db.getFirstAsync('SELECT id FROM dictionaries WHERE id = ?', request.dictionaryId)) return;
+  const path = request.image ? customImagePath(request.imageId, request.image.extension) : null;
+  try {
+    if (path && request.image) await files.copyIn(request.image.uri, path);
+    await catalogTransaction(db, async txn => {
+      const existing = await txn.getFirstAsync<{ id: string }>('SELECT id FROM dictionaries WHERE id = ?', request.dictionaryId);
+      if (create && existing) return;
+      if (!create && !existing) throw new CatalogError('missing_dictionary');
+      const rows = await txn.getAllAsync<{ id: string }>('SELECT id FROM dictionaries ORDER BY display_order, created_at, id');
+      const ids = rows.map(row => row.id).filter(id => id !== request.dictionaryId);
+      ids.splice(create ? 0 : Math.min(request.position, ids.length), 0, request.dictionaryId);
+      const timestamp = now();
+      if (create) await txn.runAsync(`INSERT INTO dictionaries
+        (id, dictionary_name, dictionary_color, display_order, dictionary_image_path, created_at, updated_at)
+        VALUES (?, ?, ?, 0, ?, ?, ?)`, request.dictionaryId, request.name.trim(), request.color.toUpperCase(), path, timestamp, timestamp);
+      else await txn.runAsync(`UPDATE dictionaries SET dictionary_name = ?, dictionary_color = ?,
+        dictionary_image_path = COALESCE(?, dictionary_image_path), updated_at = ? WHERE id = ?`,
+        request.name.trim(), request.color.toUpperCase(), path, timestamp, request.dictionaryId);
+      for (const [index, id] of ids.entries()) await txn.runAsync(
+        'UPDATE dictionaries SET display_order = ?, updated_at = ? WHERE id = ?', index, timestamp, id);
+    });
+  } catch (error) {
+    if (path) await discardUnreferencedImage(db, files, path);
+    throw error;
+  }
+}
+
+export async function deleteDictionary(db: SQLiteDatabase, dictionaryId: string): Promise<void> {
+  await catalogTransaction(db, async txn => {
+    await txn.runAsync('DELETE FROM assets_dictionaries WHERE dictionariesid = ?', dictionaryId);
+    await txn.runAsync('DELETE FROM dictionaries WHERE id = ?', dictionaryId);
+    await compactOrder(txn);
+    await txn.runAsync("INSERT OR REPLACE INTO app_metadata (key, value) VALUES ('catalog_initialized', '1')");
+  });
+}
+
+async function preserveHistoryPictures(db: SQLiteDatabase, asset: AssetRow, timestamp: string) {
+  const rows = await db.getAllAsync<{ id: string; payload: string }>(
+    "SELECT id, payload FROM event_logs WHERE event_type = 'message_completed'");
+  for (const row of rows) {
+    let payload;
+    try { payload = JSON.parse(row.payload); } catch { continue; }
+    if (payload?.version !== 1 || !Array.isArray(payload.items)) continue;
+    let changed = false;
+    for (const item of payload.items) {
+      if (item && item.assetId === asset.id && !item.image) {
+        item.image = { path: asset.path, sourceType: asset.source_type };
+        changed = true;
+      }
+    }
+    if (changed) await db.runAsync('UPDATE event_logs SET payload = ?, updated_at = ? WHERE id = ?', JSON.stringify(payload), timestamp, row.id);
+  }
+}
+
+export async function changeAsset(db: SQLiteDatabase, files: CustomImageFiles, starter: StarterCatalog,
+  request: AssetChange, now: () => string): Promise<void> {
+  if (request.action === 'update' && !request.label.trim()) throw new CatalogError('missing_label');
+  if (!UUID.test(request.imageId)) throw new CatalogError('invalid_request');
+  const path = request.action === 'update' && request.image ? customImagePath(request.imageId, request.image.extension) : null;
+  try {
+    if (path && request.image) await files.copyIn(request.image.uri, path);
+    await catalogTransaction(db, async txn => {
+      const asset = await txn.getFirstAsync<AssetRow & { builtin_path: string | null }>('SELECT * FROM assets WHERE id = ?', request.assetId);
+      if (!asset) throw new CatalogError('missing_asset');
+      if (request.action === 'reset' && asset.source_type !== 'builtin') throw new CatalogError('invalid_request');
+      if (request.action === 'delete' && asset.source_type !== 'custom') throw new CatalogError('invalid_request');
+      const links = await txn.getAllAsync<{ dictionariesid: string }>('SELECT dictionariesid FROM assets_dictionaries WHERE assetsid = ?', asset.id);
+      const label = request.action === 'reset' ? asset.default_name : request.label.trim();
+      if (request.action !== 'delete') {
+        if (!label) throw new CatalogError('missing_label');
+        for (const link of links) {
+          const others = await txn.getAllAsync<{ asset_name: string }>(`SELECT a.asset_name FROM assets a
+            JOIN assets_dictionaries ad ON ad.assetsid = a.id WHERE ad.dictionariesid = ? AND a.id <> ?`, link.dictionariesid, asset.id);
+          if (others.some(other => wordKey(other.asset_name) === wordKey(label))
+            || (starter.dummyCards[link.dictionariesid] ?? []).some(card => wordKey(card.name) === wordKey(label)))
+            throw new CatalogError('duplicate_word');
+        }
+      }
+      const timestamp = now();
+      await preserveHistoryPictures(txn, asset, timestamp);
+      if (request.action === 'delete') {
+        await txn.runAsync('DELETE FROM assets_dictionaries WHERE assetsid = ?', asset.id);
+        await txn.runAsync('DELETE FROM assets WHERE id = ?', asset.id);
+        for (const link of links) await compactOrder(txn, link.dictionariesid);
+      } else {
+        const nextPath = request.action === 'reset' ? asset.builtin_path : path ?? asset.path;
+        if (!nextPath) throw new CatalogError('invalid_request');
+        await txn.runAsync('UPDATE assets SET asset_name = ?, path = ?, updated_at = ? WHERE id = ?', label, nextPath, timestamp, asset.id);
+      }
+    });
+  } catch (error) {
+    if (path) await discardUnreferencedImage(db, files, path);
+    throw error;
+  }
 }

@@ -1,5 +1,16 @@
 # Authentication implementation
 
+December 1, 2026 Activity Diagram alignment supersedes the registration flow in
+the dated snapshot below. Registration now returns `201 { credential, account }`
+without sending an email or marking the email as verified. The frontend holds
+the response only in memory, displays the success modal, and on confirmation
+opens the account database, persists the credential, and enters Home. Login and
+bearer validation no longer require `email_verified_at`. Existing verification
+endpoints remain available for compatibility; they are not part of signup/login.
+Password recovery still verifies an emailed OTP. Logout now requires confirmation
+and continues to preserve account files and queue failed online revocations.
+See [flow alignment](ActivityFlowAlignment.md) for scope and verification.
+
 November 28, 2026: see [the current API integration guide](ApiIntegration.md) for
 the available endpoints, Android USB/emulator setup, response validation,
 rate-limit handling, and the limits of live verification. The dated original

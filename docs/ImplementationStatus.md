@@ -1,5 +1,17 @@
 # Implementation Status
 
+December 1, 2026 Activity Diagram alignment: direct registration/confirmation/Home,
+logout confirmation, expired reset-grant return, class creation/join success
+confirmation, SQLite catalog browsing, persistent dictionary and asset editors,
+and local student history for the last 72 hours are implemented. Local schema 2
+adds cover/original-image references and one-time catalog initialization metadata.
+Mock communication cards and history rows are no longer production data.
+Teacher reports show an empty-history state when no valid activity exists.
+Text-to-speech remains excluded by the user; no accepted-playback event writer,
+PECS session lifecycle or synchronization was introduced. Thus local/server history
+readers work with recorded data but communication does not yet generate it.
+See [flow alignment](ActivityFlowAlignment.md) for exact verification and limits.
+
 December 1, 2026 Teacher activity reporting: `GET /classes/{classId}/activity-summary`
 and the Teacher history action are now connected. Charts/tables count card
 occurrences in valid recorded `message_completed` payloads, retain historical

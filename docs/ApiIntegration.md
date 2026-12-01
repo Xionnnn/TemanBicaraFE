@@ -1,5 +1,12 @@
 # Cold API integration
 
+December 1, 2026 Activity Diagram alignment: registration now returns the same
+credential/account shape as login with HTTP 201. Confirming the registration
+success modal establishes the local account and opens Home. Email verification
+is no longer required for signup/login; recovery OTP verification remains.
+Class creation and joining now wait for confirmation of their success dialogs.
+See [flow alignment](ActivityFlowAlignment.md). No new sync endpoint was implemented.
+
 December 1, 2026 activity-report integration: the Teacher class row's history
 action now opens the API-backed Riwayat Kelas dan Siswa view and requests
 `GET /classes/{classId}/activity-summary`. It displays each current student's top
@@ -69,7 +76,7 @@ The frontend currently uses these authentication contracts through `src/auth/api
 
 | Screen or operation | API request | Successful response |
 | --- | --- | --- |
-| Register | `POST /auth/register` | 202, verification ticket, masked email, resend delay |
+| Register | `POST /auth/register` | 201, credential and account |
 | Verify email | `POST /auth/verify-email` | 204 |
 | Resend verification | `POST /auth/resend-verification` | 200, replacement verification challenge |
 | Login | `POST /auth/login` | 200, opaque credential and account UUID/username/role |

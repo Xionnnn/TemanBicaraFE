@@ -23,7 +23,10 @@ export default function ResetPasswordScreen() {
 
   async function submit() {
     if (submitting.current || !passwordResetGrant) return;
-    if (passwordResetGrant.expiresAt <= Date.now()) { setError('Izin ganti password kedaluwarsa. Minta kode baru.'); return; }
+    if (passwordResetGrant.expiresAt <= Date.now()) {
+      setPasswordResetGrant(null);
+      router.replace({ pathname: '/forgot-password', params: { expired: '1' } }); return;
+    }
     if (!password.trim() || password.length < 8 || password.length > 128) { setError('Password harus 8–128 karakter dan tidak boleh hanya spasi.'); return; }
     if (password !== confirmPassword) { setError('Konfirmasi password tidak sama.'); return; }
     submitting.current = true; setBusy(true); setError('');
@@ -32,6 +35,10 @@ export default function ResetPasswordScreen() {
       setPassword(''); setConfirmPassword(''); setSuccess(true);
     } catch (failure) {
       setPassword(''); setConfirmPassword('');
+      if (failure instanceof ApiError && failure.code === 'reset_expired') {
+        setPasswordResetGrant(null);
+        router.replace({ pathname: '/forgot-password', params: { expired: '1' } }); return;
+      }
       setError(failure instanceof ApiError ? failure.message : 'Password belum dapat diganti. Coba lagi.');
     } finally { submitting.current = false; setBusy(false); }
   }

@@ -4,6 +4,8 @@ export type CatalogDictionary = {
   name: string;
   color: string;
   displayOrder: number;
+  imageUri?: string;
+  imagePath?: string;
 };
 
 export type CatalogAsset = {
@@ -35,6 +37,15 @@ export type PickedImage = {
   uri: string;
   // Lower-case file extension including the dot, e.g. ".jpg".
   extension: string;
+};
+
+export type DictionarySave = {
+  dictionaryId: string; name: string; color: string; image: PickedImage | null;
+  imageId: string; position: number;
+};
+export type AssetChange = {
+  assetId: string; action: 'update' | 'reset' | 'delete';
+  label: string; image: PickedImage | null; imageId: string;
 };
 
 export type WordRequest =

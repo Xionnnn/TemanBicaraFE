@@ -14,6 +14,7 @@ import { TeacherStudentsView } from './TeacherStudentsView';
 import { TeacherHistoryView } from './TeacherHistoryView';
 
 type Dialog = { type: 'create' }
+  | { type: 'created'; className: string }
   | { type: 'delete'; classroom: ClassSummary }
   | null;
 
@@ -62,7 +63,7 @@ export function TeacherClassesScreen({ accountId, onHome }: { accountId: string;
     if (!result.ok) return;
     query.update((current) => [...current.filter((item) => item.id !== result.value.id), result.value]);
     setAnnouncement(`${result.value.className} berhasil dibuat.`);
-    setDialog(null); setError('');
+    setDialog({ type: 'created', className: result.value.className }); setError('');
     void query.refresh();
   }
 
@@ -198,6 +199,12 @@ export function TeacherClassesScreen({ accountId, onHome }: { accountId: string;
             busy={mutation.busy} confirmLabel={`Konfirmasi hapus ${dialog.classroom.className}`} />
         </ClassDialog>
       )}
+      {dialog?.type === 'created' && <ClassDialog title="Kelas Berhasil Dibuat"
+        description={`${dialog.className} sudah ditambahkan ke daftar kelas Anda.`} onClose={closeDialog}>
+        <ClassButton label="Konfirmasi kelas berhasil dibuat" onPress={closeDialog} style={styles.addButton}>
+          <Text style={styles.addText}>OK</Text>
+        </ClassButton>
+      </ClassDialog>}
     </SafeAreaView>
   );
 }

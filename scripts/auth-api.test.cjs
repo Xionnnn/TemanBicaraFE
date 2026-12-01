@@ -29,10 +29,10 @@ test('all nine auth endpoints use the backend methods, bodies, bearer headers, a
     for await (const chunk of req) text += chunk;
     requests.push({ path: req.url, method: req.method, body: text ? JSON.parse(text) : undefined,
       authorization: req.headers.authorization, accept: req.headers.accept });
-    const bodies = { register: verification, 'resend-verification': verification, login: session, me: account,
+    const bodies = { register: session, 'resend-verification': verification, login: session, me: account,
       'forgot-password': recovery, 'verify-password-reset': { resetToken: 'reset-grant', expiresIn: 600 } };
     const name = req.url.split('/').at(-1);
-    res.writeHead(name === 'register' || name === 'forgot-password' ? 202 : bodies[name] ? 200 : 204,
+    res.writeHead(name === 'register' ? 201 : name === 'forgot-password' ? 202 : bodies[name] ? 200 : 204,
       { 'Content-Type': 'application/json' });
     res.end(bodies[name] ? JSON.stringify(bodies[name]) : undefined);
   });
@@ -42,7 +42,7 @@ test('all nine auth endpoints use the backend methods, bodies, bearer headers, a
   process.env.EXPO_PUBLIC_API_URL = ` http://127.0.0.1:${server.address().port}/ `;
   const data = { username: account.username, password: 'test-password', confirmPassword: 'test-password',
     email: 'student@example.test', role: account.role };
-  assert.deepEqual(await authApi.register(data), verification);
+  assert.deepEqual(await authApi.register(data), session);
   assert.equal(await authApi.verify('verify-ticket', '123456'), undefined);
   assert.deepEqual(await authApi.resend('verify-ticket'), verification);
   assert.deepEqual(await authApi.login(data.username, data.password), session);
