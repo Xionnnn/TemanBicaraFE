@@ -6,13 +6,15 @@ import { Eye, Files, Plus, Trash2 } from 'lucide-react-native';
 import { Field } from '../AuthForm';
 import { HomeIcon } from '../pecs/PecsIcons';
 import { ClassButton, ClassDialog, ClassDialogActions } from './ClassDialog';
-import { classesApi } from '../../classes/api';
+import { ApiError } from '../../auth/api';
+import { classesApi, type ClassSummary } from '../../classes/api';
 import { useClassMutation, useClassQuery } from '../../classes/useClassRequests';
 import { ClassRequestStatus } from './ClassRequestStatus';
 import { TeacherStudentsView } from './TeacherStudentsView';
+import { TeacherHistoryView } from './TeacherHistoryView';
 
 type Dialog = { type: 'create' }
-  | { type: 'unavailable'; title: string; description: string }
+  | { type: 'delete'; classroom: ClassSummary }
   | null;
 
 export function TeacherClassesScreen({ accountId, onHome }: { accountId: string; onHome?: () => void }) {
@@ -24,12 +26,12 @@ export function TeacherClassesScreen({ accountId, onHome }: { accountId: string;
   const query = useClassQuery(accountId, classesApi.list);
   const mutation = useClassMutation(accountId);
   const classes = query.data ?? [];
-  const [detail, setDetail] = useState<number | null>(null);
+  const [detail, setDetail] = useState<{ classId: number; kind: 'students' | 'history' } | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [className, setClassName] = useState('');
   const [error, setError] = useState('');
   const [announcement, setAnnouncement] = useState('');
-  const activeClass = classes.find((item) => item.id === detail);
+  const activeClass = classes.find((item) => item.id === detail?.classId);
   const canManage = !query.loading && !query.error && query.data !== undefined;
 
   useEffect(() => {
@@ -64,7 +66,28 @@ export function TeacherClassesScreen({ accountId, onHome }: { accountId: string;
     void query.refresh();
   }
 
+  async function deleteClass(classroom: ClassSummary) {
+    const result = await mutation.run(async (credential, signal) => {
+      try {
+        await classesApi.deleteClass(credential, classroom.id, signal);
+        return 'deleted';
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404 && error.code === 'class_not_found') return 'unavailable';
+        throw error;
+      }
+    });
+    if (!result.ok) return;
+    query.update((current) => current.filter((item) => item.id !== classroom.id));
+    setAnnouncement(result.value === 'deleted' ? `${classroom.className} berhasil dihapus.`
+      : `${classroom.className} tidak ditemukan atau tidak lagi dapat diakses. Daftar kelas diperbarui.`);
+    setDialog(null);
+    void query.refresh();
+  }
+
   if (activeClass) {
+    if (detail?.kind === 'history')
+      return <TeacherHistoryView key={activeClass.id} accountId={accountId} classroom={activeClass}
+        onBack={() => { setDetail(null); void query.refresh(); }} onHome={goHome} />;
     return <TeacherStudentsView key={activeClass.id} accountId={accountId} classroom={activeClass}
       onBack={() => { setDetail(null); void query.refresh(); }} onHome={goHome}
       onMembershipChanged={() => { void query.refresh(); }} />;
@@ -121,18 +144,16 @@ export function TeacherClassesScreen({ accountId, onHome }: { accountId: string;
                 <View style={[styles.rowActions, largeText && styles.fullWidth]}>
                   {largeText && <Text style={styles.detailLabel}>Detail</Text>}
                   <View style={[styles.detailColumn, styles.rowActions]}>
-                    <ClassButton label={`Riwayat ${classroom.className}, belum tersedia`}
-                      onPress={() => setDialog({ type: 'unavailable', title: 'Riwayat Belum Tersedia',
-                        description: 'Riwayat aktivitas kelas belum tersedia.' })}>
+                    <ClassButton label={`Riwayat ${classroom.className}`} disabled={!canManage}
+                      onPress={() => setDetail({ classId: classroom.id, kind: 'history' })}>
                       <Files size={24} color="#000000" strokeWidth={2.5} accessible={false} />
                     </ClassButton>
                     <ClassButton label={`Lihat siswa ${classroom.className}`} disabled={!canManage}
-                      onPress={() => setDetail(classroom.id)}>
+                      onPress={() => setDetail({ classId: classroom.id, kind: 'students' })}>
                       <Eye size={25} color="#000000" strokeWidth={2.5} accessible={false} />
                     </ClassButton>
-                    <ClassButton label={`Hapus ${classroom.className}, belum tersedia`}
-                      onPress={() => setDialog({ type: 'unavailable', title: 'Hapus Kelas Belum Tersedia',
-                        description: 'Kelas ini belum dapat dihapus. Data kelas tetap tersimpan.' })}>
+                    <ClassButton label={`Hapus ${classroom.className}`} disabled={!canManage || mutation.busy}
+                      onPress={() => { mutation.clearError(); setDialog({ type: 'delete', classroom }); }}>
                       <Trash2 size={24} color="#000000" strokeWidth={2.5} accessible={false} />
                     </ClassButton>
                   </View>
@@ -148,7 +169,7 @@ export function TeacherClassesScreen({ accountId, onHome }: { accountId: string;
           </View>
 
           <Text style={styles.previewNotice}>
-            Tahun kelas, riwayat aktivitas, dan hapus kelas belum tersedia.
+            Tahun kelas belum tersedia.
           </Text>
           {announcement !== '' && <Text accessibilityLiveRegion="polite" style={styles.announcement}>{announcement}</Text>}
         </View>
@@ -167,9 +188,14 @@ export function TeacherClassesScreen({ accountId, onHome }: { accountId: string;
             confirmLabel="Simpan kelas" />
         </ClassDialog>
       )}
-      {dialog?.type === 'unavailable' && (
-        <ClassDialog title={dialog.title} description={dialog.description} onClose={closeDialog}>
-          <ClassButton label="Tutup" onPress={closeDialog}><Text style={styles.addText}>Tutup</Text></ClassButton>
+      {dialog?.type === 'delete' && (
+        <ClassDialog title="Hapus Kelas?"
+          description={`Hapus ${dialog.classroom.className} beserta seluruh keanggotaannya? Akun dan riwayat siswa tetap tersimpan.`}
+          onClose={closeDialog}>
+          {mutation.error !== '' && <Text accessibilityRole="alert" style={styles.error}>{mutation.error}</Text>}
+          {mutation.busy && <Text accessibilityLiveRegion="polite" style={styles.dialogNote}>Menghapus kelas…</Text>}
+          <ClassDialogActions onCancel={closeDialog} onConfirm={() => { void deleteClass(dialog.classroom); }}
+            busy={mutation.busy} confirmLabel={`Konfirmasi hapus ${dialog.classroom.className}`} />
         </ClassDialog>
       )}
     </SafeAreaView>

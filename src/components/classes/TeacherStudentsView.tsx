@@ -6,6 +6,7 @@ import { classesApi, type ClassStudent, type ClassSummary } from '../../classes/
 import { useClassMutation, useClassQuery } from '../../classes/useClassRequests';
 import { ClassRequestStatus } from './ClassRequestStatus';
 import { TeacherDetailLayout } from './TeacherDetailLayout';
+import { ClassCodeDialog } from './ClassCodeDialog';
 
 export function TeacherStudentsView({ accountId, classroom, onBack, onHome, onMembershipChanged }:
   { accountId: string; classroom: ClassSummary; onBack: () => void; onHome: () => void; onMembershipChanged: () => void }) {
@@ -34,12 +35,12 @@ export function TeacherStudentsView({ accountId, classroom, onBack, onHome, onMe
       <TeacherDetailLayout title="Kelas dan Siswa" className={classroom.className} onBack={onBack} onHome={onHome}
         notice="Daftar siswa yang terdaftar dalam kelas Anda.">
         <View style={styles.toolbar}>
-          <DialogButton label="Tambah Siswa, belum tersedia" onPress={() => setCodeOpen(true)} style={styles.add}>
+          <DialogButton label="Tambah Siswa" onPress={() => setCodeOpen(true)} style={styles.add}>
             <Plus size={22} color="#111827" accessible={false} />
             <Text style={styles.addText}>Tambah Siswa</Text>
           </DialogButton>
         </View>
-        <Text style={styles.note}>Menambah siswa dengan kode kelas belum tersedia.</Text>
+        <Text style={styles.note}>Bagikan kode kelas agar siswa dapat bergabung melalui perangkatnya.</Text>
         <ClassRequestStatus loading={query.loading} error={query.error} hasData={query.data !== undefined}
           onRefresh={() => { void query.refresh(); }} />
         <View>
@@ -64,10 +65,8 @@ export function TeacherStudentsView({ accountId, classroom, onBack, onHome, onMe
         </View>
         {announcement !== '' && <Text accessibilityLiveRegion="polite" style={styles.note}>{announcement}</Text>}
       </TeacherDetailLayout>
-      {codeOpen && <AppDialog title="Kode Kelas Belum Tersedia"
-        description="Siswa belum dapat bergabung menggunakan kode kelas." onClose={() => setCodeOpen(false)}>
-        <DialogButton label="Tutup" onPress={() => setCodeOpen(false)}><Text style={styles.addText}>Tutup</Text></DialogButton>
-      </AppDialog>}
+      {codeOpen && <ClassCodeDialog accountId={accountId} classId={classroom.id} className={classroom.className}
+        onClose={() => { setCodeOpen(false); void query.refresh(); onMembershipChanged(); }} />}
       {removing && <AppDialog title="Hapus Siswa dari Kelas?"
         description={`Keluarkan ${removing.username} dari ${classroom.className}? Akun siswa dan riwayatnya tetap tersimpan.`}
         onClose={closeRemoval}>

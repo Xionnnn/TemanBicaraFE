@@ -1,5 +1,98 @@
 # Implementation Status
 
+December 1, 2026 Teacher activity reporting: `GET /classes/{classId}/activity-summary`
+and the Teacher history action are now connected. Charts/tables count card
+occurrences in valid recorded `message_completed` payloads, retain historical
+labels, and include only current Student memberships with activity since joining
+on their current membership. The user confirmed this boundary; rejoining starts a
+new interval. See the sibling backend's `docs/ActivityReports.md`. Missing data,
+unsupported payloads, request errors, and loading are identified explicitly.
+Prior report data is hidden on refresh/error; longer word tables have a More
+action. No activity writer, SQLite change, upload, or report migration was added.
+All 76 desktop frontend checks passed with TypeScript/lint. The backend suite
+passed 370 class/scaffold/OpenAPI checks and 122 separate auth regressions.
+Only synchronization remains a backend `501` scaffold.
+Native Expo Go checks used the real API with an isolated PostgreSQL fixture:
+graphs/rankings, current-student filtering, empty/zero states, More, outage/retry,
+revoked ownership hiding prior data, and navigation passed. Phone portrait and
+actual tablet landscape 1920x1200 with 200% text were inspected. See
+[report verification](ActivityReportVerification.md) for the test data boundary,
+unimplemented activity writer/upload, and remaining device checks.
+
+December 1, 2026 frontend class-code integration: Teacher Add Student now retrieves
+the real class code, shows its server-relative countdown, reuses it on reopening,
+and supports explicit regeneration and expired-code recovery. Uncertain codes are
+hidden after a failed regeneration until the active code is retrieved again.
+Closing refreshes the roster and class counts. Student Add Class now submits the
+code, handles validation/server errors and rate-limit cooldowns, and refreshes
+memberships after success without duplicate rows. These are the seventh and eighth
+connected class operations. Requests remain bound to the active account; there
+are no SQLite, dependency, or backend source changes in this integration.
+The backend requires Cold migration `004` after `003`; the shared Cold DB was not
+modified. TypeScript and Expo lint passed, and all 71 desktop regression tests
+passed, including API contracts, response validation, timing, cancellation, and
+account isolation. Android Expo Go checks used the real API and isolated PostgreSQL:
+code reuse/regeneration/expiry, API-outage recovery, invalid and successful joins,
+duplicate membership, refreshed rosters/lists, locked pending controls, and actual
+rate-limit cooldown passed. Phone portrait and actual tablet landscape 1920x1200
+at 200% text were inspected, including the software keyboard. See
+[the verification report](ClassCodeIntegrationVerification.md) for evidence and
+remaining physical-device, accessibility, and existing Expo Go limitations.
+
+December 1, 2026 backend class-code implementation: the supplied activity diagram
+confirms a ten-minute lifetime, reuse while active, and replacement on an explicit
+create-new action. `POST /classes/{classId}/join-code` and `POST /me/classes/join`
+are now functional backend operations. The first accepts optional `regenerate`;
+the second accepts `code` and returns a class summary. Cold migration
+`004-class-join-codes.sql` adds class-code storage and has not been applied to the
+shared database. The two operations are not connected to the FE; Teacher code
+notices and the disabled Student join action remain unchanged. No frontend
+application code or SQLite schema changed. Only activity summaries and batch sync
+remain backend `501` scaffolds. See [API integration](ApiIntegration.md) and the
+sibling backend's `docs/ClassJoinCodes.md` for the implemented contract.
+Backend verification passed 348 class/scaffold/OpenAPI assertions and 122
+authentication regression assertions in separate local PostgreSQL test databases.
+
+December 1, 2026 frontend deletion integration: the Teacher class table's delete
+button now opens a confirmation and sends `DELETE /classes/{classId}` through the
+existing account-scoped credential/mutation flow. It locks confirmation/cancel
+while pending, removes the row after `204`, and refreshes the server list. A
+`404 class_not_found` refreshes stale/inaccessible data with an availability message
+instead of a deletion-success claim. Other failures preserve the dialog and row;
+network/timeout errors explain that the outcome is uncertain. Six class operations
+are now wired to the frontend. TypeScript, Expo lint, and 65 desktop tests passed.
+There are no SQLite, dependency, or backend behavior changes in this integration.
+Android Expo Go checks used real API requests with an isolated PostgreSQL database:
+cancel, API outage feedback, locked pending controls/repeated taps, populated-class
+deletion, refreshed teacher/student lists, and stale-class `404` handling passed.
+Phone portrait and actual tablet landscape (1920x1200) at 200% text were checked.
+The shared Cold DB was not modified; physical-device verification remains separate.
+
+December 1, 2026 backend class deletion: the user confirmed that each class has one
+teacher and the teacher deletes the entire class. `DELETE /classes/{classId}` now
+checks ownership, removes the class and all its student/teacher memberships in one
+transaction, and returns `204` after commit. Accounts, assets, sessions, events,
+and unrelated classes/memberships remain intact. Missing/inaccessible classes,
+including repeated deletes, return `404`; ambiguous legacy ownership returns `409`.
+Backend migration `003-single-class-teacher.sql` enforces one teacher per class with
+a unique index and refuses existing conflicts without changing data. It has not
+been applied to the shared Cold DB. All 154 class/scaffold/OpenAPI assertions passed
+against isolated PostgreSQL, including 35 deletion/migration checks. The frontend
+delete action remains unavailable; no FE UI or SQLite changes were made in this step.
+Four backend operations remain `501` scaffolds. See [API integration](ApiIntegration.md).
+
+November 30, 2026 backend scaffold preparation: five additional routes now exist
+for class deletion, join-code generation, student joining, activity summaries, and
+batch sync. They are authenticated controller/MediatR scaffolds returning
+`501 contract_pending`, with no business processing or persistence. Class-scoped
+actions check Teacher membership; joining requires Student; the sync placeholder
+allows known authenticated roles without settling future upload eligibility.
+Body schemas and business decisions remain open. The frontend does not call these
+scaffolds; its unavailable states remain unchanged. The backend suite passed 127
+class/scaffold/OpenAPI assertions and 122 authentication regression assertions in
+isolated local PostgreSQL databases. See `docs/PendingEndpoints.md` in the sibling
+backend repository for decisions and implementation entry points.
+
 November 30, 2026 frontend integration: Teacher classes and Student class settings
 now call all five class/membership endpoints through `src/classes/api.ts`. The
 screens load server classes, create classes, list/remove students, and leave classes.

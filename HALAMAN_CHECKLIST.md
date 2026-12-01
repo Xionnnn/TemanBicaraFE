@@ -2,6 +2,34 @@
 
 Last inspected: November 26, 2026.
 
+December 1, 2026 report integration: the Teacher history action now opens
+[Riwayat Kelas dan Siswa](src/components/classes/TeacherHistoryView.tsx), reading
+server activity for current class members. It includes most-used words, total
+word usage, per-student rankings, refresh/error/empty states, and longer-table
+expansion. Data availability depends on server activity; local recording and
+synchronization are separate unfinished work. Historical preview-only report
+notes below describe the earlier UI snapshot.
+The user confirmed active memberships only, starting at the current join time.
+See [report verification](docs/ActivityReportVerification.md) for automated and
+real-API Android checks and the remaining activity-recording/upload work.
+
+December 1, 2026 class-code integration: Teacher Add Student now opens
+[the API-backed code dialog](src/components/classes/ClassCodeDialog.tsx) with a
+ten-minute server lifetime, active-code reuse, expiry, and explicit regeneration.
+Student Add Class opens [the join form](src/components/classes/JoinClassDialog.tsx)
+and refreshes memberships after a successful API response. Earlier `CONTOH` and
+five-minute preview notes below describe historical UI coverage. Teacher reports
+remain unavailable; the shared Cold DB still requires backend migration `004`.
+The integrated flows passed Android emulator checks on phone portrait and tablet
+landscape at 200% text; see [verification](docs/ClassCodeIntegrationVerification.md).
+
+December 1, 2026 update: Teacher class deletion is now connected to the Cold API.
+The existing delete action opens a confirmation, locks controls while pending,
+and refreshes the class list after deletion or an inaccessible/missing-class result.
+Failures preserve the class and show feedback. Older preview-only deletion notes
+below describe the earlier UI snapshot. Join codes and Teacher history remain
+unavailable in account-backed flows.
+
 November 30, 2026 update: the Teacher class page now loads server classes, creates
 classes, lists students, and removes class memberships through the Cold API.
 Student class settings loads joined classes and supports leaving them through the

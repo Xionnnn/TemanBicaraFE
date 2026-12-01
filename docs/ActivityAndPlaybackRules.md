@@ -19,6 +19,16 @@ historical labels with an asset's `default_name` or rewrite them after a rename.
 Validate event-specific payload semantics in application code; valid JSON alone
 is insufficient.
 
+December 1 reporting read contract: the Cold report recognizes `message_completed`
+payloads shaped as `{ "version": 1, "items": [{ "assetId": "...", "label": "..." }] }`.
+The ordered array must be nonempty and every item must have nonblank string
+references/labels. Duplicate cards are retained. Reporting groups exact historical
+label text and counts one occurrence per card; multiword labels stay one card.
+Invalid or unsupported eligible events produce an explicit ignored-event count.
+See the sibling backend's `docs/ActivityReports.md`. This establishes the reporting
+read shape; local event creation, the playback lifecycle, and synchronization
+ingestion are not implemented by the report and retain their separate decisions.
+
 ## Playback repetition rule
 
 Compare ordered asset IDs and effective labels with the last recorded sentence

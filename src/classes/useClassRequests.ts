@@ -43,7 +43,8 @@ export function useClassQuery<T>(accountId: string, load: Operation<T>) {
   return { ...state, refresh, update };
 }
 
-export function useClassMutation(accountId: string) {
+export function useClassMutation(accountId: string,
+  uncertainMessage = 'Status perubahan belum dapat dipastikan. Tutup dialog dan perbarui daftar sebelum mencoba lagi.') {
   const { controller } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -53,7 +54,7 @@ export function useClassMutation(accountId: string) {
     mounted.current = true;
     return () => { mounted.current = false; request.current?.abort(); };
   }, []);
-  const run = async <T,>(operation: Operation<T>): Promise<{ ok: true; value: T } | { ok: false }> => {
+  const run = async <T,>(operation: Operation<T>): Promise<{ ok: true; value: T } | { ok: false; error?: unknown }> => {
     if (!mounted.current || request.current) return { ok: false };
     const abort = new AbortController();
     request.current = abort;
@@ -66,9 +67,9 @@ export function useClassMutation(accountId: string) {
       if (mounted.current && !(error instanceof AccountChangedError)) {
         const uncertain = error instanceof ApiError && ['network_error', 'request_timeout', 'invalid_response'].includes(error.code);
         setError(errorMessage(error) + (uncertain
-          ? '\nStatus perubahan belum dapat dipastikan. Tutup dialog dan perbarui daftar sebelum mencoba lagi.' : ''));
+          ? `\n${uncertainMessage}` : ''));
       }
-      return { ok: false };
+      return { ok: false, error: mounted.current ? error : undefined };
     } finally {
       request.current = null;
       if (mounted.current) setBusy(false);

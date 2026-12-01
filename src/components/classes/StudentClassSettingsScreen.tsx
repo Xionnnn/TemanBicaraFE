@@ -8,8 +8,9 @@ import { useClassMutation, useClassQuery } from '../../classes/useClassRequests'
 import { ClassRequestStatus } from './ClassRequestStatus';
 import { HomeIcon } from '../pecs/PecsIcons';
 import { ClassButton, ClassDialog, ClassDialogActions } from './ClassDialog';
+import { JoinClassDialog } from './JoinClassDialog';
 
-type Dialog = { type: 'leave'; classroom: ClassSummary } | null;
+type Dialog = { type: 'leave'; classroom: ClassSummary } | { type: 'join' } | null;
 
 
 export function StudentClassSettingsScreen({ accountId, onHome }: { accountId: string; onHome?: () => void }) {
@@ -51,7 +52,7 @@ export function StudentClassSettingsScreen({ accountId, onHome }: { accountId: s
           </View>
 
           <View style={styles.toolbar}>
-            <ClassButton label="Tambah Kelas, belum tersedia" onPress={() => {}} disabled style={styles.addButton}>
+            <ClassButton label="Tambah Kelas" onPress={() => setDialog({ type: 'join' })} style={styles.addButton}>
               <Plus size={22} color="#111827" accessible={false} />
               <Text style={styles.addText}>Tambah Kelas</Text>
             </ClassButton>
@@ -80,18 +81,25 @@ export function StudentClassSettingsScreen({ accountId, onHome }: { accountId: s
             {query.data?.length === 0 && !query.loading && !query.error && (
               <View style={styles.empty}>
                 <Text accessibilityRole="header" style={styles.emptyTitle}>Anda belum mengikuti kelas</Text>
-                <Text style={styles.subtitle}>Bergabung menggunakan kode kelas belum tersedia.</Text>
+                <Text style={styles.subtitle}>Tekan Tambah Kelas untuk memasukkan kode dari guru.</Text>
               </View>
             )}
           </View>
 
           <Text style={styles.previewNotice}>
-            Tahun kelas dan bergabung menggunakan kode kelas belum tersedia.
+            Tahun kelas belum tersedia.
           </Text>
           {announcement !== '' && <Text accessibilityLiveRegion="polite" style={styles.announcement}>{announcement}</Text>}
         </View>
       </ScrollView>
 
+      {dialog?.type === 'join' && <JoinClassDialog accountId={accountId} onClose={() => setDialog(null)}
+        onJoined={(classroom) => {
+          query.update((current) => [...current.filter((item) => item.id !== classroom.id), classroom]);
+          setDialog(null);
+          setAnnouncement(`Anda tergabung dalam ${classroom.className}.`);
+          void query.refresh();
+        }} />}
       {dialog?.type === 'leave' && (
         <ClassDialog title="Keluar dari Kelas?"
           description={`Keluar dari ${dialog.classroom.className}? Akun dan riwayat penggunaan Anda tetap tersimpan.`} onClose={closeDialog}>

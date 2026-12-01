@@ -1,19 +1,21 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { ClassButton } from './ClassDialog';
 
-export function ClassRequestStatus({ loading, error, onRefresh, hasData = false }:
-  { loading: boolean; error: string; onRefresh: () => void; hasData?: boolean }) {
+export function ClassRequestStatus({ loading, error, onRefresh, hasData = false,
+  refreshLabel = 'Perbarui daftar', loadingMessage = 'Memuat data kelas…' }:
+  { loading: boolean; error: string; onRefresh: () => void; hasData?: boolean;
+    refreshLabel?: string; loadingMessage?: string }) {
   return <View style={styles.container}>
     {loading && <View style={styles.loading}>
       <ActivityIndicator color="#374151" />
-      <Text accessibilityLiveRegion="polite" style={styles.text}>Memuat data kelas…</Text>
+      <Text accessibilityLiveRegion="polite" style={styles.text}>{loadingMessage}</Text>
     </View>}
     {error !== '' && <>
       <Text accessibilityRole="alert" style={styles.error}>{error}</Text>
       {hasData && <Text style={styles.text}>Data yang tampil belum diperbarui.</Text>}
     </>}
-    <ClassButton label="Perbarui daftar" onPress={onRefresh} disabled={loading} style={styles.refresh}>
-      <Text style={styles.refreshText}>{error ? 'Coba lagi' : 'Perbarui daftar'}</Text>
+    <ClassButton label={refreshLabel} onPress={onRefresh} disabled={loading} style={styles.refresh}>
+      <Text style={styles.refreshText}>{error ? 'Coba lagi' : refreshLabel}</Text>
     </ClassButton>
   </View>;
 }

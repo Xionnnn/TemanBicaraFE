@@ -1,5 +1,58 @@
 # Cold API integration
 
+December 1, 2026 activity-report integration: the Teacher class row's history
+action now opens the API-backed Riwayat Kelas dan Siswa view and requests
+`GET /classes/{classId}/activity-summary`. It displays each current student's top
+word, total card-word occurrences, and ranked frequency table from recorded
+`message_completed` payloads. Removed students are excluded. As confirmed by the
+user, activity starts at the student's current membership joined_at; rejoining
+starts a new report interval. See the sibling backend's `docs/ActivityReports.md`.
+
+The frontend validates report identity, metric/scope, UTC timestamps, student
+uniqueness, sorted word frequencies, and matching totals. Refresh/loading/access
+errors hide prior statistics; malformed responses never become zero-activity data.
+Twenty word rows per student are initially rendered, with an explicit More action.
+The UI identifies data received by the server and warns about unusable event
+payloads. It writes no activity and does not implement device activity uploads.
+There are now nine connected class operations; only batch sync remains a backend
+`501` scaffold. No report schema migration is needed.
+See [report verification](ActivityReportVerification.md) for the 76 desktop checks,
+370 backend class checks, 122 auth regressions, and real-API Android emulator checks.
+
+December 1, 2026 class-code integration: `POST /classes/{classId}/join-code`
+and `POST /me/classes/join` are now called by the Teacher and Student dialogs.
+The first returns `{ classId, code, expiresAt, serverTime }`,
+reuses an active code, and creates a ten-minute code when absent/expired; sending
+`{ regenerate: true }` forces replacement. The Student endpoint accepts `{ code }`
+and returns the existing class-summary shape. Apply backend Cold migration `004`
+after `003` before using these operations against an existing database; neither
+has been applied to the shared Cold DB by this work. Full contracts and local
+verification are in the sibling `TemanBicaraAPI/docs/ClassJoinCodes.md`.
+
+Teacher student lists open the real code dialog through Add Student. Opening,
+manual retrieval, and returning from the background request the active code with
+`regenerate: false`; Create New Code sends `true`. The countdown uses server-relative
+remaining time and a monotonic elapsed clock, subtracting the request duration so
+network delay does not extend it. Expiry hides the code and permits regeneration.
+During loading, regeneration, or errors, the previous code is hidden. After an
+uncertain regeneration result, Retrieve Active Code recovers the server state.
+Closing sends no revocation and refreshes the roster/class counts. Other devices'
+joins require that refresh; there is no polling or realtime feed.
+
+Student Add Class opens the code form. Eight-character input is normalized and
+validated before transport. The dialog retains errors and input on failure,
+disables editing/confirmation/cancel while pending, and handles `429 Retry-After`
+with a local cooldown. Successful joining replaces/adds the returned class summary
+without duplicate rows, closes the form, and refreshes the list. Repeated joins
+use the backend's idempotent membership behavior. Cancel/reopen clears the draft.
+Requests retain account-scoped cancellation, server `401` handling, the shared
+15-second timeout, and no automatic mutation retries. SQLite is unchanged.
+TypeScript, Expo lint, and all 71 desktop tests passed. Real API/isolated PostgreSQL
+Android checks covered phone portrait and tablet landscape at 200% text, including
+code lifecycle, outage recovery, joins, pending controls, and rate-limit cooldown.
+See [Class-code verification](ClassCodeIntegrationVerification.md) for the scope,
+screens exercised, and remaining device/accessibility checks.
+
 November 30, 2026 update: the frontend now calls the five class and membership
 endpoints listed below. It shares the authentication HTTP transport and uses
 account-scoped credential access. Backend contracts and test
@@ -88,7 +141,7 @@ and [React Native networking guide](https://reactnative.dev/docs/network).
 
 ## Integration boundary
 
-The backend additionally provides these operations as of November 30:
+The frontend uses these class operations as of December 1:
 
 | Operation | Endpoint | Frontend integration |
 | --- | --- | --- |
@@ -97,10 +150,49 @@ The backend additionally provides these operations as of November 30:
 | List students of a managed class | `GET /classes/{classId}/students` | Teacher student list |
 | Remove a student's class membership | `DELETE /classes/{classId}/students/{studentId}` | Teacher removal confirmation |
 | Leave a class as Student | `DELETE /me/classes/{classId}` | Student leave confirmation |
+| Delete an entire class as its Teacher (December 1) | `DELETE /classes/{classId}` | Teacher class deletion confirmation |
+| Retrieve/regenerate the Teacher's class code | `POST /classes/{classId}/join-code` | Add Student code dialog |
+| Join a class as Student | `POST /me/classes/join` | Student Add Class form |
+| Read activity of current class students | `GET /classes/{classId}/activity-summary` | Teacher history charts and frequency tables |
 
-Teacher class deletion, join codes, teacher reports, and synchronization endpoints
-are not implemented. Their actions show unavailable notices or disabled controls;
-example classes, students, codes, and activity charts are not mixed with real class
+Class deletion is implemented in the backend as of December 1, using one teacher
+per class and transactional removal of the class and all memberships. It returns
+`204` on success, `404` for missing/inaccessible classes, and `409` for ambiguous
+legacy ownership. Apply backend migration `003-single-class-teacher.sql` to enforce
+the single-teacher constraint in an existing Cold DB. The frontend delete action is
+now connected through `classesApi.deleteClass`. Its confirmation explains that the
+class and all memberships will be removed while student accounts/history remain.
+The controls are locked while pending, and the class disappears only after `204`.
+A `404 class_not_found` removes the inaccessible row and refreshes the list with
+an availability message; it does not claim that the current request deleted it.
+Other failures keep the dialog and class visible, including ownership conflicts.
+Network/timeout failures retain the existing uncertain-outcome guidance. There is
+no automatic mutation retry, and account/unmount cancellation remains in force.
+
+December 1 deletion verification: TypeScript, Expo lint, and all 65 desktop tests
+passed. The six-operation HTTP contract check includes the exact delete route,
+bearer header, and empty request body. Additional cases cover permission/ownership
+errors, malformed success responses, cancellation, and timeout without resend.
+Android Expo Go tests used the actual routed app and ASP.NET Core host against an
+isolated PostgreSQL database. Cancel preserved the server class; unavailable API
+feedback kept the dialog/class; a held database row kept confirmation/cancel disabled
+during deletion and repeated taps. A populated class was deleted with teacher and
+student lists verified through the API afterward. An externally deleted class
+returned `404` and produced an availability message plus an empty list, rather than
+a false success claim. The confirmation was inspected in phone portrait and verified
+in tablet landscape (1920x1200) at 200% text with cancel and successful deletion.
+No shared Cold DB, production credentials, SQLite schema, or dependencies changed.
+Physical-device verification remains separate. Apply backend migration `003` using
+the normal deployment process; this frontend integration did not run it on the
+shared database.
+Restoring the emulator's display settings triggered an Expo Go native EventEmitter
+initialization error; a full app restart recovered. Configuration recovery in a
+standalone Android build remains unverified.
+
+Only batch sync remains a backend route/handler scaffold returning
+`501 contract_pending`. Teacher reporting, join-code retrieval/replacement, and Student joining are
+connected through `classesApi.activitySummary`, `classesApi.joinCode`, and `classesApi.join`.
+Example classes, students, codes, and activity charts are not mixed with real class
 data. Academic year is displayed as `-`, since the API does not provide it.
 Saved custom words still use local SQLite and account-scoped image files.
 The frontend has no direct PostgreSQL connection.
