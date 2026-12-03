@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { ApiError } from '../auth/api';
 import { AccountChangedError } from '../auth/session';
+import { notifyDatabaseAction } from '../sync/actions';
 
 type Operation<T> = (credential: string, signal: AbortSignal) => Promise<T>;
 type QueryState<T> = { data?: T; loading: boolean; error: string };
@@ -16,8 +17,9 @@ export function useClassQuery<T>(accountId: string, load: Operation<T>) {
   const mounted = useRef(false);
   const request = useRef<AbortController | null>(null);
   const sequence = useRef(0);
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (userAction = true) => {
     if (!mounted.current) return;
+    if (userAction) notifyDatabaseAction(accountId);
     request.current?.abort();
     const abort = new AbortController();
     request.current = abort;
@@ -56,6 +58,7 @@ export function useClassMutation(accountId: string,
   }, []);
   const run = async <T,>(operation: Operation<T>): Promise<{ ok: true; value: T } | { ok: false; error?: unknown }> => {
     if (!mounted.current || request.current) return { ok: false };
+    notifyDatabaseAction(accountId);
     const abort = new AbortController();
     request.current = abort;
     setBusy(true);

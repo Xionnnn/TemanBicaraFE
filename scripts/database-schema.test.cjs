@@ -110,8 +110,9 @@ test('the fresh schema preserves Hot ERD fields with local catalog storage exten
     dictionaries: ['id', 'dictionary_name', 'created_at', 'updated_at', 'display_order', 'dictionary_color', 'dictionary_image_path'],
     assets_dictionaries: ['assetsid', 'dictionariesid', 'display_order'],
     app_metadata: ['key', 'value'],
+    sync_outbox: ['sequence', 'operation_id', 'entity_type', 'entity_id', 'operation', 'payload', 'enqueued_at'],
   };
-  const tables = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all();
+  const tables = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
   assert.deepEqual(tables.map((row) => row.name), Object.keys(expected).sort());
   for (const [table, columns] of Object.entries(expected)) {
     const actual = database.prepare(`PRAGMA table_info(${table})`).all();

@@ -1,5 +1,26 @@
 # Implementation Status
 
+December 2, 2026 frontend sync preparation: user-action triggers replace automatic
+readiness/foreground/connectivity/timer uploads. SQLite schema 3 tracks existing
+and new sessions/events/custom asset metadata in a durable ordered outbox, including
+asset deletion records. A single account-scoped uploader checks connectivity on an
+action and uses the existing bearer transport. Home reports pending/sending state;
+501/failure preserves the queue. The user explicitly left UUID-to-Cold-integer ID
+mapping unresolved and requested FE preparation only. The backend is unchanged and
+still returns 501; no actual PostgreSQL ingestion or Teacher device-data updates
+are claimed. See [synchronization rules](SyncronizationRules.md).
+
+December 2, 2026 local activity recording: Student catalog entry starts a PECS
+session; card appends save `asset_selected`; accepted nonempty sentence-output
+presses save `message_completed` and an atomic repetition signature. The user
+approved this trigger while TTS remains visual-only. Leaving/logout closes the
+session; backgrounding keeps it active; re-entry recovers abandoned sessions at
+their last stored activity and starts an empty strip. Teacher preview records no
+activity. Local history can now populate from normal Student use. Sync and server
+activity uploads remain unimplemented, so Teacher reports do not gain device data
+from this change. No schema version, package, or backend changes are required.
+See [activity rules](ActivityAndPlaybackRules.md) for the current decisions.
+
 December 1, 2026 Activity Diagram alignment: direct registration/confirmation/Home,
 logout confirmation, expired reset-grant return, class creation/join success
 confirmation, SQLite catalog browsing, persistent dictionary and asset editors,

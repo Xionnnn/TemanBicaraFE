@@ -25,7 +25,7 @@ export function ClassCodeDialog({ accountId, classId, className, onClose }:
   function refresh() { mutation.clearError(); void refreshCode(); }
   useEffect(() => {
     const listener = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && !mutation.busy) void refreshCode();
+      if (state === 'active' && !mutation.busy) void refreshCode(false);
     });
     return () => listener.remove();
   }, [mutation.busy, refreshCode]);

@@ -1,6 +1,21 @@
 # TemanBicara Page Checklist
 
-Last inspected: December 1, 2026. Dated verification entries below retain their original scope.
+Last inspected: December 2, 2026. Dated verification entries below retain their original scope.
+
+December 2, 2026 sync frontend preparation: schema 3 adds a durable outbox and
+asset deletion tracking. Relevant user actions request transport; Home shows
+pending/sending feedback. The user left ID mapping as a gap and requested FE only.
+The unchanged backend returns 501, so activity is not yet ingested into PostgreSQL.
+See [synchronization rules](docs/SyncronizationRules.md).
+
+For repeatable manual test steps, expected results and run-result tracking, use
+[the application testing checklist](docs/TestingChecklist.md).
+
+December 2, 2026: Student catalog actions now record local selections and completed
+sentence requests, allowing Usage History to populate from app use. Sessions,
+repetition, clear behavior, account closure and crash recovery follow the confirmed
+[activity rules](docs/ActivityAndPlaybackRules.md). TTS audio and synchronization
+remain unimplemented; Teacher reports still read server data only.
 
 December 1, 2026 Activity Diagram alignment: catalogue communication and usage
 history now read account SQLite; dictionary and image editors persist their

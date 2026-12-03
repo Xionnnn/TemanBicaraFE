@@ -1,5 +1,12 @@
 # Cold API integration
 
+December 2, 2026 frontend sync preparation: action-driven queueing and provisional
+`POST /sync/batches` transport are present. The backend still returns `501
+contract_pending`, which never acknowledges delivery. Local UUID-to-Cold integer
+mapping remains a user-approved gap; backend source/schema are unchanged. See
+[current synchronization rules](SyncronizationRules.md) before interpreting this
+as working PostgreSQL synchronization.
+
 December 1, 2026 Activity Diagram alignment: registration now returns the same
 credential/account shape as login with HTTP 201. Confirming the registration
 success modal establishes the local account and opens Home. Email verification

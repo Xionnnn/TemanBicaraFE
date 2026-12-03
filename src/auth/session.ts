@@ -11,6 +11,7 @@ type Dependencies<TStorage> = {
   load(): Promise<SessionJournal>;
   save(journal: SessionJournal): Promise<void>;
   open(id: string): Promise<TStorage>;
+  beforeClose?(storage: TStorage): Promise<void>;
   revoke(credential: string): Promise<void>;
   me(credential: string): Promise<Account>;
   isUnauthorized(error: unknown): boolean;
@@ -127,6 +128,7 @@ export class SessionController<TStorage extends CloseableDatabase = CloseableDat
   private async close() {
     while (this.accountWork.size) await Promise.allSettled([...this.accountWork]);
     if (this.database) {
+      await this.deps.beforeClose?.(this.database);
       await this.database.database.closeAsync();
       this.database = null;
     }

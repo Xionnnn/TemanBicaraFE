@@ -10,12 +10,13 @@ import { useState } from 'react';
 import { AppDialog, DialogActions } from '../AppDialog';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useAuth } from '../../auth/AuthProvider';
+import { useAuth, useSyncStatus } from '../../auth/AuthProvider';
 import { PecsPlaceholder } from '../pecs/PecsIcons';
 
 export function HomeView() {
   const router = useRouter();
   const { snapshot, controller } = useAuth();
+  const sync = useSyncStatus();
   const { width } = useWindowDimensions();
 
   const isTablet = width >= 600;
@@ -181,6 +182,11 @@ export function HomeView() {
               </>
             )}
           </View>
+          {sync.accountId === snapshot.account?.id && sync.phase !== 'idle' && <Text
+            accessibilityLiveRegion="polite" style={styles.syncNotice}>
+            {sync.phase === 'sending' ? 'Mengirim data ke server…'
+              : 'Data lokal masih menunggu pengiriman. Akan dicoba pada tindakan berikutnya.'}
+          </Text>}
         </View>
       </ScrollView>
       {logoutOpen && <AppDialog title="Keluar Akun?" description="Keluar dari akun dan kembali ke halaman masuk?"
@@ -192,6 +198,7 @@ export function HomeView() {
 }
 
 const styles = StyleSheet.create({
+  syncNotice: { color: '#4B5563', fontSize: 16, textAlign: 'center', marginTop: 16 },
   safeArea: {
     flex: 1,
     backgroundColor: '#F7F8F9',

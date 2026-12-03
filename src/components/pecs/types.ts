@@ -1,6 +1,8 @@
 import type { ImageSourcePropType } from 'react-native';
+import type { HistoryItem } from '../../activity/historyStore';
 
 export type PecsCard = {
+  activity?: HistoryItem;
   id: string;
   name: string;
   category: string;

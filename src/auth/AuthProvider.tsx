@@ -5,10 +5,38 @@ import { openUserDatabase, type UserDatabase } from '../database/database';
 import { ApiError, authApi, type Verification, type PasswordResetGrant } from './api';
 import { SessionController } from './session';
 import { sessionStorage } from './storage';
+import { endAccountActivity } from '../activity/activityStore';
+import { withDatabase } from '../database/workQueue';
+import { randomUUID } from 'expo-crypto';
+import { SyncCoordinator } from '../sync/SyncCoordinator';
+import { acknowledgeBatch, readPendingBatch } from '../sync/store';
+import { sendSyncBatch } from '../sync/api';
+import { subscribeDatabaseActions } from '../sync/actions';
 
 const controller = new SessionController<UserDatabase>({ ...sessionStorage, open: openUserDatabase,
+  beforeClose: storage => withDatabase(storage.database,
+    () => endAccountActivity(storage.database, storage.userId, new Date().toISOString()))
+    // A failed final write is recovered from the last stored activity on the next catalog entry.
+    .catch(() => undefined),
   revoke: authApi.revoke, me: authApi.me,
   isUnauthorized: (error) => error instanceof ApiError && error.status === 401 });
+
+const sync = new SyncCoordinator({
+  account: () => controller.getSnapshot().phase === 'signedIn' ? controller.getSnapshot().account?.id ?? null : null,
+  foreground: () => AppState.currentState === 'active',
+  online: async () => (await NetInfo.fetch()).isConnected === true,
+  now: Date.now, uuid: randomUUID,
+  read: accountId => controller.withAccount(accountId, storage => withDatabase(storage.database,
+    () => readPendingBatch(storage.database, storage.userId))),
+  send: (accountId, batchId, operations, signal) => controller.withCredential(accountId,
+    (credential, accountSignal) => sendSyncBatch(credential, batchId, operations, accountSignal), signal),
+  acknowledge: (accountId, operations) => controller.withAccount(accountId, storage => withDatabase(storage.database,
+    () => acknowledgeBatch(storage.database, operations))),
+});
+
+export function useSyncStatus() {
+  return useSyncExternalStore(sync.subscribe, sync.getSnapshot, sync.getSnapshot);
+}
 
 const AuthContext = createContext<{
   controller: SessionController<UserDatabase>;
@@ -26,6 +54,19 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [verification, setVerification] = useState<Verification | null>(null);
   const [passwordResetGrant, setPasswordResetGrant] = useState<PasswordResetGrant | null>(null);
   const connecting = useRef(false);
+
+  useEffect(() => {
+    const unsubscribeActions = subscribeDatabaseActions(accountId => {
+      const active = controller.getSnapshot().account?.id;
+      if (active?.toLowerCase() === accountId.toLowerCase()) void sync.trigger(active);
+    });
+    const unsubscribeAccount = controller.subscribe(() => {
+      const current = controller.getSnapshot();
+      if (current.phase !== 'signedIn' || sync.getSnapshot().accountId !== current.account?.id) sync.cancel();
+    });
+    const subscription = AppState.addEventListener('change', state => { if (state !== 'active') sync.cancel(); });
+    return () => { unsubscribeActions(); unsubscribeAccount(); subscription.remove(); sync.cancel(); };
+  }, []);
 
   useEffect(() => {
     let mounted = true;

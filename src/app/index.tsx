@@ -4,6 +4,7 @@ import { Redirect, useRouter } from 'expo-router';
 import { useAuth } from '../auth/AuthProvider';
 import { ApiError, authApi } from '../auth/api';
 import { Action, AuthForm, Field, Message, styles } from '../components/AuthForm';
+import { notifyDatabaseAction } from '../sync/actions';
 
 export default function LoginScreen() {
   const { controller, snapshot, online, setVerification, setPasswordResetGrant } = useAuth();
@@ -21,7 +22,11 @@ export default function LoginScreen() {
     submitting.current = true;
     setBusy(true);
     setError('');
-    try { await controller.signIn(() => authApi.login(username.trim(), password)); setPassword(''); }
+    try {
+      await controller.signIn(() => authApi.login(username.trim(), password)); setPassword('');
+      const account = controller.getSnapshot().account;
+      if (account) notifyDatabaseAction(account.id);
+    }
     catch (failure) {
       setPassword('');
       if (failure instanceof ApiError && failure.verification) {

@@ -1,5 +1,34 @@
 # Activity Events and Playback
 
+## Decisions confirmed December 2, 2026
+
+Student activity is now recorded locally from the communication catalog. Appending
+a card records `asset_selected` with `{ version: 1, assetId, label, image }`.
+Pressing the sentence-output button with a nonempty strip records
+`message_completed` using the version-1 ordered `items` contract below. The user
+explicitly approved this recording trigger while actual TTS remains deferred;
+the event does not assert that audio played. Teacher preview records neither
+events nor PECS sessions. Removing a card does not erase its selection event.
+
+The repetition rules below apply. A completion's event and last signature are
+saved in one transaction; a failed write does not advance the signature. The
+signature includes ordered IDs/labels and a clear boundary. Even if clearing the
+persisted signature fails, the next completion carries a new boundary and can be
+recorded. Extra output presses during processing and empty requests are ignored.
+Recording errors show a nonblocking notice; card selection and composition remain
+usable. No network requests or synchronization are added.
+
+A Student PECS session begins when the catalog route gains focus and ends on
+leaving it or logout/account closure. Backgrounding alone keeps it open. The next
+catalog entry closes abandoned sessions at their last persisted `updated_at`
+(the start time if no later activity was saved), then creates a new session.
+The sentence strip starts empty on each entry; no strip/signature restoration is
+attempted after process death. Logout waits for accepted local work and attempts
+session closure before closing SQLite. If that final write fails, local logout
+continues and the next entry uses the same abandoned-session recovery rule.
+
+The dated December 1 text below records the earlier implementation boundary.
+
 December 1, 2026: the local history reader now uses valid `message_completed`
 payloads for this account during the last 72 hours. Items may also carry an optional
 local image snapshot `{ "image": { "path": "custom-images/<uuid>.jpg", "sourceType": "custom" } }`.
@@ -62,8 +91,8 @@ locally does not itself trigger an upload.
 
 ## Session lifecycle
 
-PECS session start/end behavior and crash recovery remain unresolved. Do not
-silently choose them or equate backgrounding the app with reliably ending a session.
+PECS session start/end and crash recovery follow the December 2 decision above.
+Do not equate backgrounding the app with ending a session.
 An active session permits `ended_at = NULL`; its `user_id` records ownership.
 Read [storage rules](sqlite.md) for persistence and synchronization rules for
 the agreed session-end upload trigger.

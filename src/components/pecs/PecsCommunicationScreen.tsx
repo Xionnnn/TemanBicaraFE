@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -9,22 +9,33 @@ import { SentenceStrip } from './SentenceStrip';
 import { useCatalog } from '../../catalog/useCatalog';
 import { resolveAssetImage } from '../../catalog/images';
 import { Action } from '../AuthForm';
+import { usePecsActivity } from '../../activity/usePecsActivity';
+import type { HistoryItem } from '../../activity/historyStore';
 import type { PecsCard, SentenceItem } from './types';
 
 export function PecsCommunicationScreen({ accountId }: { accountId: string }) {
   const router = useRouter();
   const [sentenceItems, setSentenceItems] = useState<SentenceItem[]>([]);
+  const sentence = useRef<SentenceItem[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const { state, retry } = useCatalog(accountId);
   const catalog = state.status === 'ready' ? state.catalog : null;
   const selectedId = catalog?.dictionaries.find(dictionary => dictionary.id === selectedCategoryId)?.id
     ?? catalog?.dictionaries[0]?.id ?? '';
   const [speechFeedback, setSpeechFeedback] = useState<string | null>(null);
+  const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (feedbackTimer.current) clearTimeout(feedbackTimer.current); }, []);
+  const resetSentence = useCallback(() => {
+    sentence.current = []; setSentenceItems([]); setSpeechFeedback(null);
+    if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
+  }, []);
+  const activity = usePecsActivity(accountId, resetSentence);
 
   // Filter cards by selected category
   const filteredCards = useMemo(() => {
     return (catalog?.assetsByDictionary[selectedId] ?? []).map(card => ({
       id: card.id, name: card.name, category: selectedId, image: resolveAssetImage(card),
+      activity: { assetId: card.id, label: card.name, image: { path: card.path, sourceType: card.sourceType } } satisfies HistoryItem,
     }));
   }, [catalog, selectedId]);
 
@@ -34,26 +45,31 @@ export function PecsCommunicationScreen({ accountId }: { accountId: string }) {
       instanceId: `${card.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       card,
     };
-    setSentenceItems((prev) => [...prev, newItem]);
+    sentence.current = [...sentence.current, newItem];
+    setSentenceItems(sentence.current);
+    if (card.activity) activity.select(card.activity);
   };
 
   // Remove individual card from strip
   const handleRemoveItem = (instanceId: string) => {
-    setSentenceItems((prev) => prev.filter((item) => item.instanceId !== instanceId));
+    sentence.current = sentence.current.filter(item => item.instanceId !== instanceId);
+    setSentenceItems(sentence.current);
   };
 
   // Clear entire sentence strip
   const handleClearStrip = () => {
-    setSentenceItems([]);
-    setSpeechFeedback(null);
+    resetSentence();
+    activity.clear();
   };
 
   // Playback action (speech deferred as requested; provides visual feedback for now)
   const handleSpeakSentence = () => {
-    if (sentenceItems.length === 0) return;
-    const sentenceText = sentenceItems.map((item) => item.card.name).join(' ');
+    const items = sentence.current;
+    if (!items.length || !activity.complete(items.flatMap(item => item.card.activity ? [item.card.activity] : []))) return;
+    const sentenceText = items.map((item) => item.card.name).join(' ');
     setSpeechFeedback(sentenceText);
-    setTimeout(() => {
+    if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
+    feedbackTimer.current = setTimeout(() => {
       setSpeechFeedback(null);
     }, 2500);
   };
@@ -75,6 +91,7 @@ export function PecsCommunicationScreen({ accountId }: { accountId: string }) {
             <Text style={styles.feedbackText}>{`🔊 Membaca: "${speechFeedback}"`}</Text>
           </View>
         )}
+        {!!activity.error && <Text accessibilityRole="alert" style={styles.activityError}>{activity.error}</Text>}
 
         {/* Sentence Strip */}
         <SentenceStrip
@@ -132,4 +149,5 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#92400E',
   },
+  activityError: { color: '#FFFFFF', backgroundColor: '#3F4940', padding: 8, fontSize: 16 },
 });

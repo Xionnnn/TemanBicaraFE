@@ -22,8 +22,6 @@ type Props = {
   onClose: () => void;
 };
 
-const SUGGESTION_LIMIT = 5;
-
 function saveErrorMessage(failure: unknown, dictionaryName: string): string {
   if (failure instanceof AccountChangedError) return 'Akun sudah berganti. Kata tidak disimpan.';
   if (failure instanceof CatalogError) {
@@ -60,8 +58,7 @@ export function CreateWordModal({ catalog, dictionary, pickImage, onSave, onClos
   // With a saved word selected, the open list shows every other choice, not only its own name.
   const suggestions = !listOpen && (reused || !trimmed) ? []
     : findWordSuggestions(catalog.assets, cards, reused ? '' : trimmed)
-      .filter((asset) => asset.id !== reused?.id)
-      .slice(0, SUGGESTION_LIMIT);
+      .filter((asset) => asset.id !== reused?.id);
   const exactSaved = reused ? undefined
     : suggestions.find((asset) => wordKey(asset.name) === wordKey(trimmed));
   const kamusNames = suggestions.length > 0 ? dictionaryNamesByAsset(catalog) : null;

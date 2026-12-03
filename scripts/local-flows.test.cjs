@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { DatabaseSync } = require('node:sqlite');
-const { INITIAL_SCHEMA, MIGRATION_2, migrateDatabase } = require('../src/database/schema.ts');
+const { INITIAL_SCHEMA, MIGRATION_2, MIGRATION_3, migrateDatabase } = require('../src/database/schema.ts');
 const { addWordToDictionary, changeAsset, deleteDictionary, loadCatalog, saveDictionary } = require('../src/catalog/catalogStore.ts');
 const { parseMessage, readHistory } = require('../src/activity/historyStore.ts');
 const { withDatabase } = require('../src/database/workQueue.ts');
@@ -45,7 +45,7 @@ function message(sql, id, at, items, user = 'account-a', type = 'message_complet
 }
 
 test('v1 migration preserves labels, memberships, files and occurrence/receipt timestamps', async t => {
-  const { db, sql } = setup(t, INITIAL_SCHEMA.replace(MIGRATION_2, ''));
+  const { db, sql } = setup(t, INITIAL_SCHEMA.replace(MIGRATION_3, '').replace(MIGRATION_2, ''));
   sql.exec('PRAGMA user_version = 1');
   sql.prepare('INSERT INTO assets VALUES (?, ?, ?, ?, ?, ?, ?)').run(ids[2], 'Nama', 'Asli', stamp, stamp, 'builtin.png', 'builtin');
   sql.prepare('INSERT INTO dictionaries VALUES (?, ?, ?, ?, ?, ?)').run(ids[0], 'Tetap', stamp, stamp, 0, '#112233');
@@ -54,7 +54,7 @@ test('v1 migration preserves labels, memberships, files and occurrence/receipt t
   sql.prepare('UPDATE event_logs SET received_at = ?').run(stamp);
   await migrate(db);
   await migrate(db);
-  assert.equal(sql.prepare('PRAGMA user_version').get().user_version, 2);
+  assert.equal(sql.prepare('PRAGMA user_version').get().user_version, 3);
   assert.equal(sql.prepare('SELECT builtin_path FROM assets').get().builtin_path, 'builtin.png');
   assert.equal(sql.prepare('SELECT received_at FROM event_logs').get().received_at, stamp);
   assert.equal(sql.prepare('SELECT display_order FROM assets_dictionaries').get().display_order, 0);
@@ -62,7 +62,7 @@ test('v1 migration preserves labels, memberships, files and occurrence/receipt t
 });
 
 test('a failed migration rolls back added columns and keeps the old version and rows', async t => {
-  const { db, sql } = setup(t, INITIAL_SCHEMA.replace(MIGRATION_2, ''));
+  const { db, sql } = setup(t, INITIAL_SCHEMA.replace(MIGRATION_3, '').replace(MIGRATION_2, ''));
   sql.exec("PRAGMA user_version = 1; CREATE TABLE app_metadata (key TEXT); INSERT INTO app_metadata VALUES ('keep')");
   await assert.rejects(migrate(db), /already exists/);
   assert.equal(sql.prepare('PRAGMA user_version').get().user_version, 1);

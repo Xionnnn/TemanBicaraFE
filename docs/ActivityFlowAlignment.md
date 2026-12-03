@@ -1,5 +1,31 @@
 # Activity flow alignment
 
+December 2, 2026 update: Student selections and accepted nonempty sentence-output
+presses now create local events, so the 72-hour history can populate during app
+use. Session lifecycle and repetition rules were explicitly confirmed by the user.
+Actual audio remains deferred and Teacher reports still require server data;
+no sync/upload or backend change is included. See
+[activity rules](ActivityAndPlaybackRules.md). The December 1 report below retains
+its original scope and test evidence.
+
+December 2 validation: all 104 frontend desktop checks passed, including 13 new
+activity checks for real SQLite writes, ordered/repeated snapshots, repetition,
+clear boundaries, rollback/retry, failed exit recovery, unsupported legacy
+storage, ownership, teacher exclusion and logout ordering. TypeScript and Expo
+lint passed. Android Expo Go with the actual routed app and a dedicated loopback
+API/database verified a completed sentence appearing in local history, unchanged
+replay producing no extra row, clear allowing another record, background/foreground
+retaining the strip and repetition boundary, and force-stop/reopen retaining
+history while starting an empty strip and fresh session. These checks used a real
+gallery image with synthetic content, not inserted history fixtures.
+Native account switching also retained the Student's history after logout,
+Teacher preview on its separate empty catalog, and returning to the Student.
+The test finished logged out.
+Exact session timestamps and injected write failures were checked with desktop
+SQLite; physical-device, TalkBack and standalone-build verification remain separate.
+Screenshots are under ignored `.expo/flow-activity-*.png`; the ignored local harness
+is `.expo/check_activity_events.py`. No shared Cold database or live email was used.
+
 December 1, 2026. Scope: the user requested alignment with the Activity diagrams
 under `docs/Diagram/Activity`, except sentence listening. Modal and page references
 come from `docs/Desain UI`, including the tablet dictionary-order confirmation.

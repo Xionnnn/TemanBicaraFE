@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { ApiError, authApi } from '../auth/api';
 import type { Account, StoredSession } from '../auth/session';
 import { Action, AuthForm, Field, Message, styles } from '../components/AuthForm';
+import { notifyDatabaseAction } from '../sync/actions';
 
 export default function RegisterScreen() {
   const { snapshot, online, controller } = useAuth();
@@ -44,7 +45,10 @@ export default function RegisterScreen() {
   async function confirmRegistration() {
     if (!registered || submitting.current) return;
     submitting.current = true; setBusy(true); setError('');
-    try { await controller.signIn(async () => registered); }
+    try {
+      await controller.signIn(async () => registered);
+      notifyDatabaseAction(registered.account.id);
+    }
     catch { setError('Akun sudah dibuat, tetapi penyimpanan akun belum dapat dibuka. Coba lagi.'); }
     finally { submitting.current = false; setBusy(false); }
   }

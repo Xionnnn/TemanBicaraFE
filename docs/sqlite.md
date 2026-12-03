@@ -1,5 +1,27 @@
 # SQLite and Account Storage
 
+December 2, 2026 frontend sync preparation: schema version 3 adds `sync_outbox`
+and transactional SQL tracking of sessions, events, custom-asset updates and asset
+deletions. Supported v1/v2 upgrades preserve domain data and queue existing eligible
+rows. All reads/writes still use the initialized account connection and shared
+queue. No HTTP request runs inside a SQLite transaction. Custom files, dictionaries
+and builtin global metadata remain local/protected. Transport remains provisional:
+the backend returns 501 and local-to-Cold ID mapping is explicitly deferred.
+See [current synchronization rules](SyncronizationRules.md) for triggers,
+acknowledgment, deletion scope and limitations. Earlier version-2 notes below are
+retained as migration history.
+
+December 2, 2026: the communication catalog now writes Student PECS sessions and
+activity to the existing Hot tables. `app_metadata` keys
+`activity.last_message:<session-id>` store the last completed signature atomically
+with its event; keys are removed on normal close or abandoned-session recovery.
+Every activity operation uses `withAccount` and the shared `withDatabase` queue on
+the configured connection. Account closure waits for accepted work, attempts to
+close open sessions, then closes SQLite. No schema migration or deletion of
+historical records is introduced. See [activity rules](ActivityAndPlaybackRules.md)
+for lifecycle, snapshots, repetition, failures and the temporary output-button
+trigger while TTS is deferred. These writes do not implement pending sync bookkeeping.
+
 These rules supplement [AGENTS.md](../AGENTS.md). Read them before changing
 account storage, switching/logout, SQLite, migrations, or local image persistence.
 
