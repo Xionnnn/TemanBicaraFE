@@ -37,9 +37,9 @@ export function DictionaryTabBar({ dictionaries, selectedId, onSelect, onCreate,
 }
 
 const styles = StyleSheet.create({
-  create: { width: 80, minHeight: 72, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8,
+  create: { width: 80, minHeight: 72, marginLeft: 8, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8,
     backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  createTablet: { width: 96, paddingHorizontal: 12, paddingVertical: 6 },
+  createTablet: { width: 96, marginLeft: 12, paddingHorizontal: 12, paddingVertical: 6 },
   label: { fontSize: 13, fontWeight: '600', color: '#111827', textAlign: 'center', marginTop: 4 },
   labelTablet: { fontSize: 14 },
   pressed: { opacity: 0.75 },
