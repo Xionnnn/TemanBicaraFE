@@ -1,5 +1,30 @@
 # Cold API integration
 
+December 4, 2026 synchronization implementation: `POST /sync/batches` now commits
+UUID session/event/custom-asset batches and returns empty 204. The FE transport is
+connected, reprojects pending custom assets from current Hot state, and removes
+only successfully sent queue IDs. No extra Cold table or live database migration
+was introduced. See [sync rules](SyncronizationRules.md) and the sibling API's
+[contract](../../TemanBicaraAPI/docs/Synchronization.md) for ownership, transactions,
+retry limits and verification. Real SQLite -> HTTP -> PostgreSQL checks passed on
+a disposable fixture; successful sync in the Android app remains unverified.
+Earlier dated entries below describe their original implementation stage.
+
+December 4, 2026 identity update: the BE model now expects UUID session/event/asset
+IDs and event-to-session FK. Apply reviewed manual migration `005` before running
+that model against a legacy bigint database. This work did not migrate the local
+application DB or Supabase. Endpoint paths/class IDs are unchanged; class and role
+IDs stay numeric. Synchronization ingestion remains 501. See the sibling API's
+[migration guide](../../TemanBicaraAPI/docs/ActivityUuidMigration.md).
+
+December 3, 2026 schema alignment: class-code endpoints now use a server-process
+runtime store, with no additional Cold table, column or unique owner index.
+The former backend migrations `003` and `004` were retired. Codes still last ten
+minutes and reuse/regenerate through the same FE contracts; restarting BE
+invalidates codes. Run one API instance. Class/student memberships remain in
+PostgreSQL. The configured local database and Supabase were not changed. Older
+dated verification notes describe their original implementation.
+
 December 2, 2026 frontend sync preparation: action-driven queueing and provisional
 `POST /sync/batches` transport are present. The backend still returns `501
 contract_pending`, which never acknowledges delivery. Local UUID-to-Cold integer
@@ -38,10 +63,10 @@ and `POST /me/classes/join` are now called by the Teacher and Student dialogs.
 The first returns `{ classId, code, expiresAt, serverTime }`,
 reuses an active code, and creates a ten-minute code when absent/expired; sending
 `{ regenerate: true }` forces replacement. The Student endpoint accepts `{ code }`
-and returns the existing class-summary shape. Apply backend Cold migration `004`
-after `003` before using these operations against an existing database; neither
-has been applied to the shared Cold DB by this work. Full contracts and local
-verification are in the sibling `TemanBicaraAPI/docs/ClassJoinCodes.md`.
+and returns the existing class-summary shape. The December 3 runtime store replaces
+the original database-backed storage; `003`/`004` are no longer required. Full
+contracts and local verification are in the sibling
+`TemanBicaraAPI/docs/ClassJoinCodes.md`.
 
 Teacher student lists open the real code dialog through Add Student. Opening,
 manual retrieval, and returning from the background request the active code with
@@ -172,8 +197,9 @@ The frontend uses these class operations as of December 1:
 Class deletion is implemented in the backend as of December 1, using one teacher
 per class and transactional removal of the class and all memberships. It returns
 `204` on success, `404` for missing/inaccessible classes, and `409` for ambiguous
-legacy ownership. Apply backend migration `003-single-class-teacher.sql` to enforce
-the single-teacher constraint in an existing Cold DB. The frontend delete action is
+legacy ownership. The approved schema retains its existing composite Teacher
+membership key; the API enforces its ownership rules without an extra unique
+index. The frontend delete action is
 now connected through `classesApi.deleteClass`. Its confirmation explains that the
 class and all memberships will be removed while student accounts/history remain.
 The controls are locked while pending, and the class disappears only after `204`.
@@ -196,15 +222,15 @@ returned `404` and produced an availability message plus an empty list, rather t
 a false success claim. The confirmation was inspected in phone portrait and verified
 in tablet landscape (1920x1200) at 200% text with cancel and successful deletion.
 No shared Cold DB, production credentials, SQLite schema, or dependencies changed.
-Physical-device verification remains separate. Apply backend migration `003` using
-the normal deployment process; this frontend integration did not run it on the
-shared database.
+Physical-device verification remains separate. The historical deletion run did
+not change the shared database; the December 3 implementation no longer requires
+migration `003`.
 Restoring the emulator's display settings triggered an Expo Go native EventEmitter
 initialization error; a full app restart recovered. Configuration recovery in a
 standalone Android build remains unverified.
 
-Only batch sync remains a backend route/handler scaffold returning
-`501 contract_pending`. Teacher reporting, join-code retrieval/replacement, and Student joining are
+Batch sync is implemented through `src/sync/api.ts` and the account coordinator.
+Teacher reporting, join-code retrieval/replacement, and Student joining are
 connected through `classesApi.activitySummary`, `classesApi.joinCode`, and `classesApi.join`.
 Example classes, students, codes, and activity charts are not mixed with real class
 data. Academic year is displayed as `-`, since the API does not provide it.

@@ -1,5 +1,42 @@
 # Implementation Status
 
+December 4, 2026 sync implementation: authenticated `POST /sync/batches` replaces
+the final 501 scaffold. Existing Cold UUID tables receive sessions, immutable
+activity snapshots and owned custom asset metadata/deletions transactionally.
+Builtin metadata stays protected. FE pending assets project current Hot existence
+and names before each retry. No Cold receipt table/tombstone or new SQLite
+migration is added; no configured application DB is written. Empty 204 clears only
+sent operation IDs. Out-of-order multi-device asset requests, legacy device/Cold
+UUID reconciliation, image/dictionary backup and Cold-to-Hot restore are excluded
+or unresolved as documented in [sync rules](SyncronizationRules.md).
+Verification passed: TypeScript, Expo lint, 127 FE desktop tests (23 sync), 524
+class/sync/OpenAPI assertions (152 sync plus actual FE SQLite/HTTP bridge), and
+127 auth regressions. PostgreSQL fixtures were disposable and loopback-only.
+Successful sync on Android/physical devices and hosted environments remains
+unverified. Historical dated snapshots below retain their original scope.
+
+December 4, 2026 Cold UUID identities: Asset/Session/EventLog IDs and the event's
+session FK now use Guid in the BE model. Manual migration `005` converts existing
+bigints transactionally, preserves event/session links and metadata, remaps known
+version-1 historical asset references, and sets UUID defaults. No application
+database was migrated. Tests passed: 44 migration checks, 384 class/API checks and
+127 auth regressions on disposable PostgreSQL. The old UUID/int8 type gap is
+removed only after applying the script; legacy device-record reconciliation and
+batch ingestion/deduplication remain outstanding. Sync still returns 501. See
+the sibling API's [migration guide](../../TemanBicaraAPI/docs/ActivityUuidMigration.md).
+
+December 3, 2026 approved Cold schema alignment: the class-code EF entity/table
+and proposed `003`/`004` migrations were removed. The model retains the original
+nine tables, with the extra unique Teacher-class index removed through a partial
+configuration override. A thread-safe, bounded process-local store provides the
+same ten-minute reuse/regeneration and join contracts. Codes do not survive API
+restart and are not shared across API instances; run one instance. PostgreSQL
+stores the existing classes and memberships only. User databases were untouched.
+Build passed with zero warnings/errors; 384 isolated class/runtime/API assertions,
+127 auth regressions and 22 FE class-contract tests passed. These are not a new
+Android UI verification run. Older dated entries below retain historical context
+and do not instruct applying the retired schema changes.
+
 December 2, 2026 frontend sync preparation: user-action triggers replace automatic
 readiness/foreground/connectivity/timer uploads. SQLite schema 3 tracks existing
 and new sessions/events/custom asset metadata in a durable ordered outbox, including

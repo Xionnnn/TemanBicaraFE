@@ -1,5 +1,19 @@
 # SQLite and Account Storage
 
+December 4, 2026 sync implementation: existing v3 `sync_outbox` now uploads through
+the implemented UUID Cold endpoint. Pending custom asset IDs are projected from
+current Hot existence/metadata; a deleted row becomes delete even if an older
+upsert is still pending. Successful empty 204 clears only sent queue IDs. Hot
+`received_at` is unchanged because receipt timestamps are not returned. No new
+SQLite migration/table or Cold table is added. See [sync rules](SyncronizationRules.md).
+The dated preparation notes below describe their earlier stages.
+
+December 4, 2026 Cold ID alignment: the BE now has a UUID model and manual `005`
+migration for session/event/asset IDs. Hot SQLite UUIDs/schema are unchanged. No
+Cold database was migrated by this work. New records can share device UUIDs once
+the migration and future ingestion are applied; old Cold records require separate
+reconciliation with existing device identities. See [sync rules](SyncronizationRules.md).
+
 December 2, 2026 frontend sync preparation: schema version 3 adds `sync_outbox`
 and transactional SQL tracking of sessions, events, custom-asset updates and asset
 deletions. Supported v1/v2 upgrades preserve domain data and queue existing eligible

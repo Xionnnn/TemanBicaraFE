@@ -1,5 +1,10 @@
 # Class-code frontend integration verification
 
+December 3 note: this is historical evidence for the original database-backed
+codes. The current implementation preserves the wire/UI contract but stores codes
+in BE memory; `003`/`004` are retired, and restart invalidates active codes. See
+[current API integration](ApiIntegration.md) before using this report for setup.
+
 December 1, 2026. Scope: connect the existing Teacher code dialog and Student
 class-settings flow to the implemented Cold API. The backend's contract is in
 `TemanBicaraAPI/docs/ClassJoinCodes.md` in the sibling repository.

@@ -1,11 +1,38 @@
 # Frontend synchronization verification
 
+## December 4, 2026: real PostgreSQL ingestion
+
+The UUID endpoint is implemented and connected. No extra Cold table/tombstone was
+added. TypeScript and Expo lint passed; all 127 desktop FE tests passed, including
+23 focused sync checks. The backend class/sync/OpenAPI suite passed 524 assertions,
+including 152 sync assertions and an actual FE SQLite/coordinator/transport -> HTTP
+-> PostgreSQL bridge. Separate auth regression checks passed 127 assertions.
+
+The bridge uses an in-memory SQLite fixture and actual FE schema, outbox reads,
+acknowledgment, coordinator and API transport. It verifies offline retention,
+next-action delivery, lost-response retry, record UUID deduplication and custom
+asset deletion projected from Hot state. Backend checks cover active-member report
+consumption, ownership, immutable history, builtin protection, transaction rollback
+on actual storage failure, canceled requests, byte/count limits and the unchanged
+nine-table schema. No application database or real account was used.
+
+Run the guarded BE suite with `TEMANBICARA_FE_ROOT` set as described in the API's
+[sync guide](../../TemanBicaraAPI/docs/Synchronization.md). The Node bridge must be
+invoked through its disposable backend fixture, never with real credentials.
+
+No new Android successful-ingestion run was performed. Physical-device account
+persistence, standalone builds, hosted deployment, long queues and out-of-order
+multi-device conflicts remain unverified or unsupported. Earlier Android evidence
+below applies to the old 501 path, not the new success path.
+
+## December 2, 2026: historical frontend preparation
+
 December 2, 2026. Scope: the confirmed action-driven FE preparation in
 [synchronization rules](SyncronizationRules.md). UUID-to-Cold-integer mapping and
 actual backend ingestion remain deferred. The existing API was not modified;
 its real `POST /sync/batches` returned `501 contract_pending` throughout the run.
 
-## Automated checks
+### Automated checks
 
 - PASS: `npx tsc --noEmit`.
 - PASS: `npx expo lint`.
@@ -20,7 +47,7 @@ mutations during upload, overlapping actions, cancellation, rate-limit cooldown,
 failed acknowledgment and the UTF-8 batch budget. Successful empty-204 delivery
 and queue removal are fixture tests; the real backend does not implement them.
 
-## Android checks
+### Android checks
 
 The actual routed app ran in Expo Go on an Android emulator. A dedicated local
 PostgreSQL fixture supplied synthetic Student/Teacher accounts through the real
@@ -43,7 +70,7 @@ module initialization (`ExpoSQLite` missing). Reopening the experience after a
 full stop restored it and the landscape check passed. This does not establish
 standalone-build or physical-tablet behavior.
 
-## Scoped UI delivery gate
+### Scoped UI delivery gate
 
 The UI addition is passive status text under the existing Home actions. It follows
 the approved neutral Home styling: ENERGY 1 / RHYTHM 1 / MOTION 1. The existing
@@ -62,7 +89,7 @@ decorative asset.
   restart; the notice uses a polite accessibility live region and has no fixed
   height that clips scaled text.
 
-## Remaining verification
+### Remaining verification at that date
 
 Real PostgreSQL ingestion, integer ID mapping, server deduplication, authoritative
 deletion and receipt timestamps cannot be verified against the current 501

@@ -87,7 +87,7 @@ test('asset delete remains pending after its row disappears; builtin metadata an
     .run(randomUUID(),'Local',stamp,stamp,'#D9D9D9');
   f.sql.prepare('DELETE FROM assets WHERE id=?').run(asset);
   const batch = await f.read();
-  assert.deepEqual(batch.operations.map(op => [op.entity,op.action,op.recordId]), [['asset','upsert',asset],['asset','delete',asset]]);
+  assert.deepEqual(batch.operations.map(op => [op.entity,op.action,op.recordId]), [['asset','delete',asset],['asset','delete',asset]]);
   assert.equal(f.sql.prepare('SELECT COUNT(*) AS n FROM assets WHERE id=?').get(asset).n, 0);
 });
 
@@ -176,8 +176,8 @@ test('outbox confirmation failure retains stable operations for a later action',
 
 test('batch byte limit handles multibyte labels without discarding oversized records', async t => {
   const f=fixture(t); f.addAsset(); f.addAsset(randomUUID());
-  f.sql.prepare('UPDATE sync_outbox SET payload=json_set(payload,\'$.assetName\',?)').run('界'.repeat(100000));
-  const batch=await f.read(); assert.equal(batch.operations.length,1); assert.equal(batch.pending,2);
+  f.sql.prepare('UPDATE assets SET asset_name=?').run('界'.repeat(100000));
+  const batch=await f.read(); assert.equal(batch.operations.length,1); assert.equal(batch.pending,4);
   assert.ok(Buffer.byteLength(JSON.stringify(batch.operations),'utf8')<512*1024);
 });
 
@@ -186,7 +186,7 @@ test('action subscription dispatches only explicit account actions and cleans up
   notifyDatabaseAction(user); unsubscribe(); notifyDatabaseAction(user); assert.deepEqual(ids,[user]);
 });
 
-test('provisional transport uses existing bearer route; only an empty 204 completes delivery',async t=>{
+test('batch transport uses existing bearer route; only an empty 204 completes delivery',async t=>{
   const previous=process.env.EXPO_PUBLIC_API_URL; process.env.EXPO_PUBLIC_API_URL='http://127.0.0.1:5210';
   t.after(()=>{if(previous===undefined)delete process.env.EXPO_PUBLIC_API_URL;else process.env.EXPO_PUBLIC_API_URL=previous;});
   const requests=[]; let response=()=>new Response(null,{status:204});
@@ -197,4 +197,44 @@ test('provisional transport uses existing bearer route; only an empty 204 comple
   response=()=>new Response('{}',{status:200}); await assert.rejects(sendSyncBatch('opaque',randomUUID(),[],new AbortController().signal),e=>e.code==='invalid_response');
   response=()=>new Response(JSON.stringify({code:'contract_pending'}),{status:501});
   await assert.rejects(sendSyncBatch('opaque',randomUUID(),[],new AbortController().signal),e=>e.status===501);
+});
+
+test('old queued asset snapshots always project the latest Hot DB metadata and keep operation IDs', async t => {
+  const f=fixture(t); f.addAsset(); const before=await f.read();
+  f.sql.prepare('UPDATE assets SET asset_name=?, updated_at=? WHERE id=?').run('Nama terbaru','2026-12-01T12:00:00.000Z',asset);
+  const current=await f.read();
+  assert.equal(current.operations[0].operationId,before.operations[0].operationId);
+  assert.ok(current.operations.every(op=>op.action==='upsert' && op.data.assetName==='Nama terbaru'));
+  assert.ok(current.operations.every(op=>op.data.updatedAt==='2026-12-01T12:00:00.000Z'));
+});
+
+test('an unacknowledged upload re-reads deletion from Hot DB on the next action', async t => {
+  const f=fixture(t); f.addAsset(); const attempts=[]; let fail=true;
+  const {sync}=coordinator(f,{send:async(_id,_batch,ops)=>{attempts.push(ops);if(fail)throw Error('response lost');}});
+  await sync.trigger(user); f.sql.prepare('DELETE FROM assets WHERE id=?').run(asset); fail=false;
+  await sync.trigger(user);
+  assert.equal(attempts[0][0].action,'upsert'); assert.ok(attempts[1].every(op=>op.action==='delete'));
+  assert.equal((await f.read()).pending,0);
+});
+
+test('a pending delete beyond the first batch still suppresses all older asset upserts', async t => {
+  const f=fixture(t); f.addAsset();
+  for(let i=0;i<105;i++)f.sql.prepare('UPDATE assets SET asset_name=? WHERE id=?').run('Nama '+i,asset);
+  f.sql.prepare('DELETE FROM assets WHERE id=?').run(asset);
+  const batches=[];const {sync}=coordinator(f,{send:async(_id,_batch,ops)=>batches.push(ops)});
+  await sync.trigger(user);
+  assert.deepEqual(batches.map(ops=>ops.length),[100,7]);
+  assert.ok(batches.flat().every(op=>op.action==='delete')); assert.equal((await f.read()).pending,0);
+});
+
+test('deletion during an in-flight successful upload remains queued and is sent afterwards', async t => {
+  const f=fixture(t);f.addAsset();const attempts=[];
+  const {sync}=coordinator(f,{send:async(_id,_batch,ops)=>{attempts.push(ops);if(attempts.length===1)f.sql.prepare('DELETE FROM assets WHERE id=?').run(asset);}});
+  await sync.trigger(user);
+  assert.deepEqual(attempts.map(ops=>ops[0].action),['upsert','delete']);assert.equal((await f.read()).pending,0);
+});
+
+test('an oversized current Hot DB asset stays queued without dropping older operation IDs', async t => {
+  const f=fixture(t);f.addAsset();f.sql.prepare('UPDATE assets SET asset_name=? WHERE id=?').run('界'.repeat(200000),asset);
+  await assert.rejects(f.read(),/transport limit/); assert.equal(f.sql.prepare('SELECT COUNT(*) AS n FROM sync_outbox').get().n,2);
 });

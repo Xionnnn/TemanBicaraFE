@@ -4,10 +4,11 @@ Prepared December 2, 2026 for the current Android frontend and TemanBicaraAPI.
 Use this checklist to record a new test run. All active-case Result fields start as **Not run**;
 they do not inherit passes from earlier verification reports.
 
-The action-driven sync flow is confirmed and the frontend queue/transport is
-prepared, but UUID-to-Cold integer ID mapping remains deferred and the backend
-still returns 501. Actual PostgreSQL ingestion, TTS audio and bundled builtin
-images are unavailable; dependent checks are listed separately.
+The action-driven UUID sync endpoint and FE integration are implemented as of
+December 4. Existing Cold UUID columns (migration `005` for old databases) are
+required. Disposable SQLite/HTTP/PostgreSQL verification passed; run the checks
+below for the chosen application environment and Android device. TTS audio and
+bundled builtin images remain unavailable. No results are pre-checked here.
 
 ## Test run record
 
@@ -70,9 +71,12 @@ marked complete when these categories were added.
   to the database configured in the API; deletion changes real memberships/classes.
 - [ ] Run matching FE and BE versions. Registration currently returns HTTP 201
   with a credential/account and requires no signup email verification.
-- [ ] Have the API owner verify the existing database schema, including recovery
-  migration `002`, single-teacher migration `003`, and join-code migration `004`.
-  Do not rerun the empty-database-only authentication migration `001` on existing data.
+- [ ] Verify the approved nine-table Cold schema, including the existing password
+  recovery storage from `002`. Confirm manual UUID migration `005` is applied before
+  using the UUID BE model. Class-code endpoints no longer require `003`/`004`;
+  those proposed migrations were retired. Run one API instance: codes are kept in
+  its memory and expire on restart. Do not rerun the empty-database-only
+  authentication migration `001` on existing data.
 - [ ] Follow [Android connection setup](ApiIntegration.md#android-development-connection).
   The USB script starts Metro and forwards ports; start the API separately.
 - [ ] Reserve aliases for two Student accounts, **S1/S2**, and two Teacher accounts,
@@ -313,9 +317,9 @@ for manual tests or controlled clocks/fixtures in the backend test suite.
 
 - [ ] **CODE-06** (P1, A)
 
-  Steps: Leave the code dialog open until expiry; background/foreground it; then retrieve or regenerate a code.
+  Steps: Leave the code dialog open until expiry; background/foreground it; then retrieve or regenerate a code. Restart BE, retry the previous code as Student, then reopen the Teacher code dialog.
 
-  Expected result: Expired code is hidden/identified as expired. Foreground refresh uses server state; a usable code can be obtained.
+  Expected result: Expired code is hidden/identified as expired. Foreground refresh uses server state; a usable code can be obtained. After BE restart, the previous code is rejected and Teacher retrieval supplies a new active code; class memberships remain intact.
 
   Result: Not run
 
@@ -779,7 +783,7 @@ constraints; they do not replace Android filesystem/lifecycle testing.
 
 - [ ] **DEV-06** (P0, A)
 
-  Check: Run BE auth/class suites with their dedicated disposable PostgreSQL fixtures. Include T2 attempts to read/delete/manage T1's class.
+  Check: Run BE auth/class and UUID migration suites with their dedicated disposable PostgreSQL fixtures. Include T2 attempts to read/delete/manage T1's class and populated/empty migration, FK/payload preservation, rerun and rollback cases.
 
   Expected result: Ownership/role checks hold; class changes and report requests cannot access another Teacher's class.
 
@@ -803,9 +807,9 @@ constraints; they do not replace Android filesystem/lifecycle testing.
 
 - [ ] **DEV-09** (P1, A)
 
-  Check: In Android, perform a relevant action while offline, reconnect without acting, then act again against the current 501 endpoint.
+  Check: In Android, perform a relevant action while offline, reconnect without acting, then act again against the implemented sync endpoint on the selected testing DB.
 
-  Expected result: Reconnection alone sends nothing. The next action attempts delivery; 501 keeps data pending and Home shows a pending notice.
+  Expected result: Reconnection alone sends nothing. The next action uploads pending records; empty 204 clears only sent queue IDs. PostgreSQL contains owned records once; API/network failure keeps data pending and Home shows a pending notice.
 
   Result: Not run
 
@@ -849,21 +853,27 @@ Do not repoint destructive test suites at a shared or production database.
 
   Current status: Blocked: builtin content is unavailable
 
+## Synchronization integration checks
+
 - [ ] **LATER-03** (A)
 
-  Dependency: Implemented backend mapping/ingestion
+  Prerequisite: Cold UUID columns and current FE/BE. This case retains its original ID for tracking but is now executable.
 
-  Check to run when available: Student device activity appears in Teacher reports without manual server fixtures.
+  Check: Student activity uploaded from HotDB appears in the Teacher report for an active membership, only since its current joined-at timestamp. The guarded BE suite can invoke the actual FE SQLite bridge using `TEMANBICARA_FE_ROOT`.
 
-  Current status: Blocked: ID mapping and server ingestion are deferred
+  Expected result: Accepted activity appears once; offline/unaccepted activity is absent until a later relevant action successfully syncs. Removed students and pre-join activity stay excluded.
+
+  Result: Not run
 
 - [ ] **LATER-04** (A)
 
-  Dependency: Implemented backend sync contract
+  Prerequisite: Dedicated PostgreSQL fixture or explicitly selected testing DB with UUID columns. This case is now executable.
 
-  Check to run when available: Verify real PostgreSQL persistence, receipt times and stable-ID deduplication after a lost response, including actual custom asset deletion and ownership. Frontend queue/cancellation tests are DEV-08/09.
+  Check: Verify UUID persistence, first Cold receipt time, stable-ID event deduplication after a lost response, custom asset deletion based on current Hot state, builtin/ownership protection, cancellation and all-or-nothing rollback. Frontend queue tests are DEV-08/09; follow the API [sync test guide](../../TemanBicaraAPI/docs/Synchronization.md).
 
-  Current status: Blocked: backend contract is pending
+  Expected result: Successful 204 accepts the whole batch; failures retain the queue. Cold gets one event per UUID and retains its first received-at; Hot receipt times stay unchanged. Delete preserves activity snapshots. No technical Cold table is added. Out-of-order multi-device asset replay has no tombstone guarantee.
+
+  Result: Not run
 
 
 ## Failure record
@@ -880,5 +890,6 @@ to their dated runs, not automatically to this checklist.
 
 The December 2 [frontend sync verification](SyncFrontendVerification.md) records
 passing automated DEV-08 coverage and the Android DEV-09 offline/501 scenario,
-including restart and account isolation. Reusable checklist items above remain
-available for a new tester's run; real ingestion checks remain deferred.
+including restart and account isolation. Its December 4 addition records real
+SQLite/HTTP/PostgreSQL verification. Reusable checklist items remain unchecked for
+a new tester's run; successful ingestion in the Android app remains to be tested.
