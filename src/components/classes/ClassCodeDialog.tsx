@@ -1,9 +1,10 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { AppDialog, DialogButton } from '../AppDialog';
 import { classesApi } from '../../classes/api';
 import { useClassMutation, useClassQuery } from '../../classes/useClassRequests';
-import { classCodeDeadline, formatCodeTime } from '../../classes/codeTiming';
+import { classCodeDeadline, formatCodeTime, remainingCodeSeconds } from '../../classes/codeTiming';
 import { useCodeCountdown } from '../../classes/useCodeCountdown';
 
 export function ClassCodeDialog({ accountId, classId, className, onClose }:
@@ -22,7 +23,29 @@ export function ClassCodeDialog({ accountId, classId, className, onClose }:
   const busy = query.loading || mutation.busy;
   const error = mutation.error || query.error;
   const shownCode = !busy && !error ? query.data : undefined;
+  const canCopy = !!shownCode && seconds > 0;
+  const [copyState, setCopyState] = useState<{ source: typeof query.data; status: 'copying' | 'copied' | 'failed' }>();
+  const copyStatus = copyState && copyState.source === shownCode ? copyState.status : 'idle';
+  const copySequence = useRef({ value: 0 });
+  const copying = copyStatus === 'copying';
+  useEffect(() => {
+    const sequence = copySequence.current;
+    sequence.value++;
+    return () => { sequence.value++; };
+  }, [accountId, classId, query.data, query.loading, mutation.busy, error]);
   function refresh() { mutation.clearError(); void refreshCode(); }
+  async function copy() {
+    if (!shownCode || busy || copying) return;
+    if (remainingCodeSeconds(shownCode.deadline, performance.now()) === 0) { refresh(); return; }
+    const current = ++copySequence.current.value;
+    setCopyState({ source: shownCode, status: 'copying' });
+    try {
+      const copied = await Clipboard.setStringAsync(shownCode.code);
+      if (current === copySequence.current.value) setCopyState({ source: shownCode, status: copied ? 'copied' : 'failed' });
+    } catch {
+      if (current === copySequence.current.value) setCopyState({ source: shownCode, status: 'failed' });
+    }
+  }
   useEffect(() => {
     const listener = AppState.addEventListener('change', (state) => {
       if (state === 'active' && !mutation.busy) void refreshCode(false);
@@ -51,10 +74,15 @@ export function ClassCodeDialog({ accountId, classId, className, onClose }:
       <Text style={styles.note}>{seconds === 0 && shownCode
         ? 'Kode sudah kedaluwarsa. Buat kode baru agar siswa dapat bergabung.'
         : 'Kode berlaku selama 10 menit sejak dibuat. Kode baru akan menggantikan kode sebelumnya.'}</Text>
-      <DialogButton label="Ambil kode aktif" disabled={busy} onPress={refresh} style={styles.button}>
-        <Text style={styles.buttonText}>Ambil Kode Aktif</Text>
+      <DialogButton label={canCopy ? 'Salin kode kelas' : 'Ambil kode aktif'} disabled={busy || copying}
+        state={{ busy: copying }} onPress={() => { if (canCopy) void copy(); else refresh(); }} style={styles.button}>
+        <Text style={styles.buttonText}>{copying ? 'Menyalin…' : canCopy ? 'Salin Kode' : 'Ambil Kode Aktif'}</Text>
       </DialogButton>
-      <DialogButton label="Buat kode kelas baru" disabled={busy || !query.data || !!error}
+      {canCopy && (copyStatus === 'copied' || copyStatus === 'failed') &&
+        <Text accessibilityLiveRegion="polite" style={copyStatus === 'failed' ? styles.error : styles.note}>
+          {copyStatus === 'copied' ? 'Kode berhasil disalin.' : 'Kode gagal disalin. Coba lagi.'}
+        </Text>}
+      <DialogButton label="Buat kode kelas baru" disabled={busy || copying || !query.data || !!error}
         state={{ busy: mutation.busy }} onPress={() => { void renew(); }} style={styles.button}>
         <Text style={styles.buttonText}>Buat Kode Baru</Text>
       </DialogButton>

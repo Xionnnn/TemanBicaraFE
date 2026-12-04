@@ -277,9 +277,9 @@ for manual tests or controlled clocks/fixtures in the backend test suite.
 
 - [ ] **CODE-01** (P0, A)
 
-  Steps: As T1, open Class A's student list and press Tambah Siswa.
+  Steps: As T1, open Class A's student list and press Tambah Siswa. Press Salin Kode, then paste into a text field.
 
-  Expected result: A real eight-character class code appears with the remaining lifetime of a ten-minute code.
+  Expected result: A real eight-character class code appears with the remaining lifetime of a ten-minute code. Copy success is announced only after clipboard acceptance; pasted text exactly matches the displayed code. Expired codes cannot be copied; retrieval failures retain the Ambil Kode Aktif retry action.
 
   Result: Not run
 
@@ -293,9 +293,9 @@ for manual tests or controlled clocks/fixtures in the backend test suite.
 
 - [ ] **CODE-03** (P1, A)
 
-  Steps: Create a new code. Try the previous code as S1.
+  Steps: Create a new code, copy it and check the pasted text. Try the previous code as S1.
 
-  Expected result: A different code replaces the old one; the old code is rejected.
+  Expected result: A different code replaces the old one; Salin Kode copies the new value, old copy feedback is cleared, and the old code is rejected.
 
   Result: Not run
 
