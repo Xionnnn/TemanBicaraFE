@@ -1,5 +1,17 @@
 # Implementation Status
 
+December 4, 2026 branding: the supplied PNG logo was traced to a real single-path
+SVG with transparent negative space. `assets/branding/teman-bicara-logo.svg` is the
+source; `node scripts/generate-logo.cjs` regenerates the native SVG component.
+The shared AuthForm now displays it on login, registration, email verification,
+forgot-password and reset-password screens. Student/Teacher Home replaces the old
+crossed-box brand placeholder. Existing react-native-svg renders it offline, with
+no new app dependency or native configuration change. Adjacent brand text provides
+the accessible name, so repeated decorative logos are hidden from accessibility.
+TypeScript, Expo lint and Android bundle export passed. Eight component-based phone/tablet/large-text
+previews rendered one logo per screen; representative browser previews were
+visually inspected. These use React Native adapters, not an Android device run.
+
 December 4, 2026 recorder/report verification: the integration fixture now creates
 and joins a class through the API, records two known sentences via production
 ActivityRecorder, persists outbox operations in account-specific SQLite files,

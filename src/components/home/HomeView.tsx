@@ -11,7 +11,7 @@ import { AppDialog, DialogActions } from '../AppDialog';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth, useSyncStatus } from '../../auth/AuthProvider';
-import { PecsPlaceholder } from '../pecs/PecsIcons';
+import { TemanBicaraLogo } from '../TemanBicaraLogo';
 
 export function HomeView() {
   const router = useRouter();
@@ -37,13 +37,8 @@ export function HomeView() {
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.contentWrapper, isTablet && styles.contentWrapperTablet]}>
-          {/* Center Logo & Brand Name */}
           <View style={[styles.logoSection, isTablet && styles.logoSectionTablet]}>
-            <PecsPlaceholder
-              size={isTablet ? 74 : 64}
-              lineColor="#111827"
-              backgroundColor="#D1D5DB"
-            />
+            <TemanBicaraLogo size={isTablet ? 96 : 80} decorative />
             <Text
               accessibilityRole="header"
               style={[styles.brandTitle, isTablet && styles.brandTitleTablet]}
