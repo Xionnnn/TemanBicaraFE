@@ -1,5 +1,18 @@
 # Implementation Status
 
+December 4, 2026 recorder/report verification: the integration fixture now creates
+and joins a class through the API, records two known sentences via production
+ActivityRecorder, persists outbox operations in account-specific SQLite files,
+uploads them through the actual endpoint and verifies both the report response and
+TeacherHistoryView rendering. Results: two sentences, five card occurrences,
+Saya=2, mau=1, minum=2. Offline/reopen, replay, late acknowledgment/account switching,
+historical rename/delete, Teacher preview and removal/rejoining checks passed.
+The previous bridge's manually inserted activity rows were the verification gap;
+no production logic or schema change was required. The class/sync/OpenAPI suite
+passed 538 assertions, and all 127 FE desktop tests plus TypeScript/Expo lint passed.
+Component rendering uses mocked native primitives; Android device interaction and
+native persistence remain unverified. See [verification](SyncFrontendVerification.md).
+
 December 4, 2026 sync implementation: authenticated `POST /sync/batches` replaces
 the final 501 scaffold. Existing Cold UUID tables receive sessions, immutable
 activity snapshots and owned custom asset metadata/deletions transactionally.

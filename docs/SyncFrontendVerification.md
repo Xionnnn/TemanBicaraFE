@@ -1,29 +1,66 @@
 # Frontend synchronization verification
 
-## December 4, 2026: real PostgreSQL ingestion
+## December 4, 2026: recorder-to-teacher report verification
 
-The UUID endpoint is implemented and connected. No extra Cold table/tombstone was
-added. TypeScript and Expo lint passed; all 127 desktop FE tests passed, including
-23 focused sync checks. The backend class/sync/OpenAPI suite passed 524 assertions,
-including 152 sync assertions and an actual FE SQLite/coordinator/transport -> HTTP
--> PostgreSQL bridge. Separate auth regression checks passed 127 assertions.
+The earlier ingestion bridge inserted activity rows directly through fixture SQL.
+That left the ActivityRecorder-to-report connection unverified. The expanded bridge
+now uses the production `ActivityRecorder`, activity store, SQLite schema/triggers,
+shared database queue, SyncCoordinator, HTTP transport and frontend report decoder.
+The backend fixture creates a class through the Teacher API, issues a join code,
+and joins the Student through the real endpoint before recording activity.
 
-The bridge uses an in-memory SQLite fixture and actual FE schema, outbox reads,
-acknowledgment, coordinator and API transport. It verifies offline retention,
-next-action delivery, lost-response retry, record UUID deduplication and custom
-asset deletion projected from Hot state. Backend checks cover active-member report
-consumption, ownership, immutable history, builtin protection, transaction rollback
-on actual storage failure, canceled requests, byte/count limits and the unchanged
-nine-table schema. No application database or real account was used.
+Two file-backed SQLite databases represent different authenticated accounts.
+The fixture records **Saya / mau / minum**, accepts output, clears the strip, then
+records **Saya / minum**. Repeated unchanged output requests add no completion.
 
-Run the guarded BE suite with `TEMANBICARA_FE_ROOT` set as described in the API's
-[sync guide](../../TemanBicaraAPI/docs/Synchronization.md). The Node bridge must be
-invoked through its disposable backend fixture, never with real credentials.
+| Metric | Expected | Observed |
+| --- | ---: | ---: |
+| Recorded sentences | 2 | 2 |
+| Card occurrences | 5 | 5 |
+| Saya | 2 | 2 |
+| mau | 1 | 1 |
+| minum | 2 | 2 |
 
-No new Android successful-ingestion run was performed. Physical-device account
-persistence, standalone builds, hosted deployment, long queues and out-of-order
-multi-device conflicts remain unverified or unsupported. Earlier Android evidence
-below applies to the old 501 path, not the new success path.
+The Student session contains five `asset_selected` and two `message_completed`
+events. The teacher report counts only completed-sentence items, avoiding double
+counting selections. Historical labels remain unchanged after an asset rename or
+delete. Teacher preview creates no session/event writes. No new tracking event,
+report table, schema migration or production behavior change was necessary.
+
+Additional results:
+
+- PASS: offline recording stays local, and pending IDs survive SQLite close/reopen.
+- PASS: connectivity restoration alone sends nothing; a later action uploads.
+- PASS: account switching after server commit but before acknowledgment ignores the
+  late result, preserves the old queue, and uploads only the new account's records.
+  Returning to the original account safely resends its unchanged event UUIDs.
+- PASS: deliberate duplicate batch delivery does not inflate the teacher report.
+- PASS: custom deletion after a simulated lost response follows current Hot state.
+- PASS: removal excludes the Student without deleting the seven historical events.
+  Rejoining excludes the former membership's activity; a new accepted sentence
+  then produces one sentence/two words for the new membership.
+- PASS: actual `TeacherHistoryView.tsx` server-rendering consumes the real validated
+  response and agrees on top-word frequency, total usage, table order and caption.
+  Width/font-scale inputs cover 400/1, 1200/1 and 1200/2.
+
+The component check replaces React Native primitives, layout/status wrappers and
+the query hook with test adapters. It verifies rendering logic, not native layout,
+presses, TalkBack, actual device files or network callbacks. No Android was attached;
+this is not a new Expo Go, physical-device or standalone-build verification run.
+
+The guarded BE suite passed **538 class/sync/OpenAPI assertions**, including 166
+sync assertions and the recorder/report/component bridge. All 127 FE desktop tests
+and TypeScript/Expo lint passed. Run the bridge through ClassChecks with
+`TEMANBICARA_FE_ROOT` as described in the API's
+[sync guide](../../TemanBicaraAPI/docs/Synchronization.md). Credentials are synthetic
+and passed through the child-process environment. Only disposable loopback
+PostgreSQL and task-owned temporary SQLite files were used. The application Cold
+DB, application accounts and schema were not changed.
+
+The older ingestion-only run passed 524 class/sync/OpenAPI and 127 separate auth
+regression assertions. Hosted deployment, native filesystem persistence, long queues
+and out-of-order multi-device conflicts remain unverified or unsupported. Earlier
+Android evidence below applies to the old 501 path.
 
 ## December 2, 2026: historical frontend preparation
 
