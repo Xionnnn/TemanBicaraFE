@@ -1,5 +1,24 @@
 # Implementation Status
 
+December 4, 2026 dictionary colors: the shared create/edit color field now opens
+an SVG rectangular hue/saturation field with brightness controls, a selected-color preview,
+six labeled default suggestions and a Done action. The existing HEX input stays
+synchronized with the field. It fills the available container width; horizontal
+position selects hue and vertical position selects saturation. Values remain
+uppercase #RRGGBB drafts and are only
+persisted by the original dictionary Save/Confirm flow; no schema/API change or
+new app dependency is included. Brightness has tap, drag, +/- buttons and
+accessibility adjustment actions; HEX and presets provide alternatives to gestures.
+Precise hue/saturation are retained when the selected brightness reaches black.
+TypeScript, Expo lint, seven color-math tests (including rectangular coordinate
+mapping), and Android bundle export passed. Interactive component previews verified
+field tap/drag, presets and brightness after the rectangular layout change; HEX
+changes, restoration from black and disabled states were verified in the earlier
+circular revision. Phone/tablet landscape and 200% text previews were inspected;
+a 320-wide preview
+retained scrolling without horizontal overflow. Previews use native adapters and
+do not replace Android touch/keyboard/TalkBack verification. No database was changed.
+
 December 4, 2026 branding: the supplied PNG logo was traced to a real single-path
 SVG with transparent negative space. `assets/branding/teman-bicara-logo.svg` is the
 source; `node scripts/generate-logo.cjs` regenerates the native SVG component.

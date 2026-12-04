@@ -5,6 +5,7 @@ import type { PickedImage } from '../../catalog/types';
 import { Field } from '../AuthForm';
 import { DialogButton } from '../AppDialog';
 import { PecsPlaceholder } from '../pecs/PecsIcons';
+import { ColorPicker } from './ColorPicker';
 
 const COLORS = [
   ['Abu-abu', '#D9D9D9'], ['Biru', '#E0F2FE'], ['Kuning', '#FEF3C7'],
@@ -78,15 +79,21 @@ export function CatalogColorField({ value, onChange, disabled }:
           <View style={[editorStyles.swatch, { backgroundColor: /^#[0-9A-F]{6}$/.test(normalized) ? normalized : '#FFFFFF' }]} />
         </DialogButton>
       </View>
-      {open && <View accessibilityRole="radiogroup" accessibilityLabel="Pilihan warna kamus" style={editorStyles.palette}>
-        {COLORS.map(([name, color]) => (
-          <DialogButton key={color} label={`Warna ${name}`} role="radio" state={{ checked: normalized === color }}
-            disabled={disabled} onPress={() => { onChange(color); setOpen(false); }}
-            style={[editorStyles.colorOption, { backgroundColor: color }]}>
-            {normalized === color && <Check size={18} color="#111827" accessible={false} />}
-            <Text style={editorStyles.optionText}>{name}</Text>
-          </DialogButton>
-        ))}
+      {open && <View style={editorStyles.colorPicker}>
+        <ColorPicker value={value} onChange={onChange} disabled={disabled} />
+        <Text style={editorStyles.paletteLabel}>Saran warna</Text>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Saran warna kamus" style={editorStyles.palette}>
+          {COLORS.map(([name, color]) => (
+            <DialogButton key={color} label={`Warna ${name}`} role="radio" state={{ checked: normalized === color }}
+              disabled={disabled} onPress={() => { onChange(color); setOpen(false); }}
+              style={[editorStyles.colorOption, { backgroundColor: color }]}>
+              {normalized === color && <Check size={18} color="#111827" accessible={false} />}
+              <Text style={editorStyles.optionText}>{name}</Text>
+            </DialogButton>
+          ))}
+        </View>
+        <DialogButton label="Selesai memilih warna kamus" onPress={() => setOpen(false)} disabled={disabled}
+          style={editorStyles.lightButton}><Text style={editorStyles.darkText}>Selesai</Text></DialogButton>
       </View>}
     </>
   );
@@ -100,6 +107,8 @@ export const editorStyles = StyleSheet.create({
   colorRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
   paletteToggle: { width: 48, minHeight: 50, gap: 2 },
   swatch: { width: 30, height: 8, borderWidth: 1, borderColor: '#374151' },
+  colorPicker: { gap: 12 },
+  paletteLabel: { color: '#111827', fontSize: 15, fontWeight: '600' },
   palette: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   colorOption: { width: '48%', flexDirection: 'row', gap: 6, padding: 8, borderColor: '#6B7280' },
   optionText: { flexShrink: 1, fontSize: 14, color: '#111827', textAlign: 'center' },

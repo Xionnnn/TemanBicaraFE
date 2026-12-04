@@ -336,7 +336,7 @@ for manual tests or controlled clocks/fixtures in the backend test suite.
 
 - [ ] **DICT-01** (P0, A)
 
-  Steps: As S1, create a dictionary with a gallery cover, name and color; confirm success.
+  Steps: As S1, create a dictionary with a gallery cover and name. Choose a custom color using the full-width rectangular color field and brightness controls, verify the HEX/preview, then confirm success. Repeat with a labeled default suggestion. Check the field width on phone and tablet landscape.
 
   Expected result: Cover and metadata are saved locally. The new dictionary occupies the first position and is available in communication.
 
@@ -352,7 +352,7 @@ for manual tests or controlled clocks/fixtures in the backend test suite.
 
 - [ ] **DICT-03** (P1, A)
 
-  Steps: Change a dictionary's name, cover and color. Reopen it and the communication catalog.
+  Steps: Change a dictionary's name, cover and color using the rectangular color field, brightness +/- controls, a preset and manual HEX input. Check black-to-color brightness restoration and disabled controls while saving. Reopen it and the communication catalog.
 
   Expected result: Saved values persist and both views show the same dictionary metadata.
 
