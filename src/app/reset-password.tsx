@@ -62,6 +62,10 @@ export default function ResetPasswordScreen() {
       if (!active.current) return;
       if (failure instanceof ApiError && failure.code === 'reset_expired') { returnToRecovery(); return; }
       setPassword(''); setConfirmPassword('');
+      if (failure instanceof ApiError && failure.code === 'reset_expired') {
+        setPasswordResetGrant(null);
+        router.replace({ pathname: '/forgot-password', params: { expired: '1' } }); return;
+      }
       setError(failure instanceof ApiError ? failure.message : 'Password belum dapat diganti. Coba lagi.');
     } finally { submitting.current = false; if (active.current) setBusy(false); }
   }

@@ -14,12 +14,13 @@ export function PecsHeader({
   onSpeakSentence,
   isStripEmpty = false,
 }: PecsHeaderProps) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const isTablet = width >= 600;
-  const iconSize = isTablet ? 38 : 34;
+  const isLandscape = width > height;
+  const iconSize = isLandscape ? 32 : isTablet ? 38 : 34;
 
   return (
-    <View style={[styles.header, isTablet && styles.headerTablet]}>
+    <View style={[styles.header, isTablet && styles.headerTablet, isLandscape && styles.headerLandscape]}>
       {/* Left: Home button */}
       <Pressable
         accessibilityRole="button"
@@ -29,6 +30,7 @@ export function PecsHeader({
         style={({ pressed }) => [
           styles.button,
           isTablet && styles.buttonTablet,
+          isLandscape && styles.buttonLandscape,
           pressed && styles.pressed,
         ]}
       >
@@ -47,6 +49,7 @@ export function PecsHeader({
           style={({ pressed }) => [
             styles.button,
             isTablet && styles.buttonTablet,
+            isLandscape && styles.buttonLandscape,
             isStripEmpty && styles.disabled,
             pressed && !isStripEmpty && styles.pressed,
           ]}
@@ -65,6 +68,7 @@ export function PecsHeader({
           style={({ pressed }) => [
             styles.button,
             isTablet && styles.buttonTablet,
+            isLandscape && styles.buttonLandscape,
             isStripEmpty && styles.disabled,
             pressed && !isStripEmpty && styles.pressed,
           ]}
@@ -89,6 +93,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 14,
   },
+  headerLandscape: {
+    paddingVertical: 6,
+  },
   rightGroup: {
     flexDirection: 'row',
     gap: 12,
@@ -110,6 +117,10 @@ const styles = StyleSheet.create({
     width: 76,
     height: 68,
     borderRadius: 14,
+  },
+  buttonLandscape: {
+    width: 64,
+    height: 56,
   },
   disabled: {
     backgroundColor: '#F3F4F6',

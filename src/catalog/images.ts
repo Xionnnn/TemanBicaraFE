@@ -13,6 +13,7 @@ const BUILTIN_IMAGES: Record<string, ImageSourcePropType> = {};
 
 /** Returns undefined when no image file is available, so the card shows a placeholder. */
 export function resolveAssetImage(asset: CatalogAsset): ImageSourcePropType | undefined {
+  if (asset.imageUri) return { uri: asset.imageUri };
   if (asset.sourceType === 'builtin') return BUILTIN_IMAGES[asset.path];
   return asset.imageUri ? { uri: asset.imageUri } : undefined;
 }

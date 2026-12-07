@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -7,25 +6,22 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { useState } from 'react';
+import { AppDialog, DialogActions } from '../AppDialog';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useAuth } from '../../auth/AuthProvider';
-import { PecsPlaceholder } from '../pecs/PecsIcons';
-
-type RoleView = 'Teacher' | 'Student';
+import { useAuth, useSyncStatus } from '../../auth/AuthProvider';
+import { TemanBicaraLogo } from '../TemanBicaraLogo';
 
 export function HomeView() {
   const router = useRouter();
   const { snapshot, controller } = useAuth();
+  const sync = useSyncStatus();
   const { width } = useWindowDimensions();
 
   const isTablet = width >= 600;
-
-  // Role detection: default to authenticated account role, fallback to 'Teacher'
-  const activeRole: RoleView = snapshot.account?.role === 'Student' ? 'Student' : 'Teacher';
-  const [roleOverride, setRoleOverride] = useState<RoleView | null>(null);
-
-  const displayRole = roleOverride ?? activeRole;
+  const isTeacher = snapshot.account?.role === 'Teacher';
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   const handleLogout = () => {
     void controller.logout().catch(() => undefined);
@@ -40,29 +36,9 @@ export function HomeView() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Dev Role Switcher Badge */}
-        {__DEV__ && (
-          <View style={[styles.headerRow, isTablet && styles.headerRowTablet]}>
-            <Pressable
-              onPress={() => setRoleOverride((prev) => (prev === 'Teacher' ? 'Student' : 'Teacher'))}
-              style={styles.roleBadge}
-              accessibilityLabel={`Peran aktif: ${displayRole}. Ketuk untuk beralih tampilan.`}
-            >
-              <Text style={styles.roleBadgeText}>
-                Mode: {displayRole === 'Teacher' ? 'Guru' : 'Siswa'} (Ketuk untuk ganti)
-              </Text>
-            </Pressable>
-          </View>
-        )}
-
         <View style={[styles.contentWrapper, isTablet && styles.contentWrapperTablet]}>
-          {/* Center Logo & Brand Name */}
           <View style={[styles.logoSection, isTablet && styles.logoSectionTablet]}>
-            <PecsPlaceholder
-              size={isTablet ? 74 : 64}
-              lineColor="#111827"
-              backgroundColor="#D1D5DB"
-            />
+            <TemanBicaraLogo size={isTablet ? 96 : 80} decorative />
             <Text
               accessibilityRole="header"
               style={[styles.brandTitle, isTablet && styles.brandTitleTablet]}
@@ -73,7 +49,7 @@ export function HomeView() {
 
           {/* Action Buttons Stack */}
           <View style={[styles.buttonsStack, isTablet && styles.buttonsStackTablet]}>
-            {displayRole === 'Teacher' ? (
+            {isTeacher ? (
               /* ================= TEACHER HOMEPAGE (Image 2) ================= */
               <>
                 <Pressable
@@ -109,7 +85,7 @@ export function HomeView() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Keluar Akun"
-                  onPress={handleLogout}
+                  onPress={() => setLogoutOpen(true)}
                   style={({ pressed }) => [
                     styles.logoutButton,
                     isTablet && styles.logoutButtonTablet,
@@ -187,7 +163,7 @@ export function HomeView() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Keluar Akun"
-                  onPress={handleLogout}
+                  onPress={() => setLogoutOpen(true)}
                   style={({ pressed }) => [
                     styles.logoutButton,
                     isTablet && styles.logoutButtonTablet,
@@ -201,13 +177,23 @@ export function HomeView() {
               </>
             )}
           </View>
+          {sync.accountId === snapshot.account?.id && sync.phase !== 'idle' && <Text
+            accessibilityLiveRegion="polite" style={styles.syncNotice}>
+            {sync.phase === 'sending' ? 'Mengirim data ke server…'
+              : 'Data lokal masih menunggu pengiriman. Akan dicoba pada tindakan berikutnya.'}
+          </Text>}
         </View>
       </ScrollView>
+      {logoutOpen && <AppDialog title="Keluar Akun?" description="Keluar dari akun dan kembali ke halaman masuk?"
+        onClose={() => setLogoutOpen(false)}>
+        <DialogActions onCancel={() => setLogoutOpen(false)} onConfirm={handleLogout} confirmLabel="Konfirmasi keluar akun" />
+      </AppDialog>}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  syncNotice: { color: '#4B5563', fontSize: 16, textAlign: 'center', marginTop: 16 },
   safeArea: {
     flex: 1,
     backgroundColor: '#F7F8F9',
@@ -221,29 +207,6 @@ const styles = StyleSheet.create({
   scrollContainerTablet: {
     paddingHorizontal: 40,
     paddingVertical: 24,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    paddingTop: 8,
-    minHeight: 32,
-  },
-  headerRowTablet: {
-    paddingTop: 12,
-  },
-  roleBadge: {
-    backgroundColor: '#E5E7EB',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-  },
-  roleBadgeText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#374151',
   },
   contentWrapper: {
     alignItems: 'center',

@@ -4,5 +4,6 @@ import { PecsCommunicationScreen } from '../components/pecs/PecsCommunicationScr
 
 export default function PecsRoute() {
   const { snapshot } = useAuth();
-  return snapshot.phase === 'signedIn' ? <PecsCommunicationScreen /> : <Redirect href="/" />;
+  return snapshot.phase === 'signedIn' && snapshot.account
+    ? <PecsCommunicationScreen key={snapshot.account.id} accountId={snapshot.account.id} /> : <Redirect href="/" />;
 }

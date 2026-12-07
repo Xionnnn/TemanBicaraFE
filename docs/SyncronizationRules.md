@@ -1,103 +1,180 @@
 # Synchronization Rules
 
-## Status and scope
+## Current scope
 
-Agreed on October 23, 2026; synchronization is not implemented. This supplements
-[AGENTS.md](../AGENTS.md). Bookkeeping, API contracts, and authentication details
-remain unresolved; this agreement does not authorize implementing the backlog.
+Implemented December 4, 2026. The action-driven FE queue now sends UUID batches to
+an implemented `POST /sync/batches`. The Cold API validates ownership and commits
+sessions, events and custom asset metadata before returning an empty HTTP 204.
+The user reports that Cold UUID columns have been migrated; this work applies no
+migration to any application database. Migration `005` is required for an older
+bigint Cold database. Legacy integer records received new UUIDs and may still
+require reconciliation with pre-existing device identities.
 
-The mobile app uploads pending sessions, activity events, and asset metadata in
-batches. The Cold API validates authentication, ownership, and data before storing
-them. SQLite does not send requests; server workers do not read phones' Hot DBs.
+Confirmed December 2: SQLite is the basis for the account's local changes. A
+relevant explicit action requests upload; automatic readiness, foreground/network
+restoration and periodic retries do not. Confirmed December 4: use existing Cold
+tables, protect global builtin assets and derive custom asset existence from Hot.
+No `sync_operations` table or server tombstones are added. See the sibling API's
+[contract and limitations](../../TemanBicaraAPI/docs/Synchronization.md).
 
-Custom image bytes, dictionaries, and memberships remain local. Student
-personalization must not overwrite shared builtin metadata on the server.
+This is Hot-to-Cold upload. Dictionary/cloud image backup, data download, account
+restoration from Cold and cross-device merging are excluded.
 
-## Agreed external triggers
+## Action triggers
 
-Use one account-scoped foreground coordinator with four external triggers:
+Persist local work first. A relevant explicit action then requests an asynchronous
+attempt to send all pending changes for that active account. Network failure does
+not block picture selection, sentence composition, or local history.
 
-| Trigger | Required behavior |
+| Action | Frontend behavior |
 | --- | --- |
-| Account becomes ready after login or restoration | Check for pending data once the correct database and usable authentication are available. |
-| App returns to the foreground | Attempt synchronization once the account is ready. |
-| Connectivity returns while the app is running | Request an attempt for the ready account. Connectivity does not prove that the API is reachable. |
-| PECS session ends | Save the final state, including `ended_at`, as pending before requesting synchronization. |
+| Student opens/leaves communication, appends a card, confirms output, or clears the strip | Persist affected sessions/events, then request an attempt. Teacher preview records no activity. |
+| Create, edit, reset or delete an asset through catalog services | Persist local changes, then request an attempt. Only custom asset metadata enters the queue; builtin global metadata stays protected. |
+| Explicit successful login or registration confirmation | Request an attempt after the correct account database is open. |
+| Navigate to class/roster/report data, refresh it explicitly, or submit a class mutation | Request an attempt for the caller's local queue; class operations retain their existing API behavior. |
+| Create/edit/delete a dictionary or add an existing asset membership | Local dictionary work does not independently trigger synchronization. |
+| Restore an account automatically, restore connectivity, or return to foreground | No automatic upload. Wait for the next relevant action. The class-code dialog's automatic foreground refresh also does not trigger sync. |
+| Logout/account switch or backgrounding | Cancel the active uploader. Preserve pending data. Session closure during account teardown may enqueue data for a later action under the same account. |
 
-Skip uploads when nothing is pending. Coalesce simultaneous triggers, such as
-account readiness and foreground activation; prevent overlapping runs and respect
-retry controls instead of starting an independent request for each trigger.
+Logout is not delayed by a network upload. Credential revocation and existing
+account-isolation rules remain in effect. Pending records are never sent under a
+different account's credential.
 
-Card selections, accepted sentence playback events, and metadata changes are saved
-locally as pending without triggering uploads. Follow the
-[playback repetition rules](ActivityAndPlaybackRules.md#playback-repetition-rule);
-teacher preview creates no student activity events.
+Connectivity is checked on an action, using the existing NetInfo connection hint.
+An actual API response determines whether delivery is possible; a network link
+alone does not prove API availability. This also permits the existing USB/LAN
+development connection when public-internet reachability cannot be established.
 
-No periodic upload timer is used during normal successful use. Device background
-tasks require a separate decision and native verification; v1 does not depend on them.
+## Local queue and migration
 
-## Controlled retries within the coordinator
+SQLite version 3 adds technical table `sync_outbox` and seven SQL triggers.
+The initializer upgrades supported v1/v2 databases transactionally without resetting
+data. It preserves unsupported pre-October-27 label schemas at v1 and rejects
+unknown newer versions.
 
-A temporary failure starts bounded, increasingly delayed retries while the app
-is active and the same account remains ready. These recover a failed attempt;
-they do not introduce periodic uploads during normal successful use.
+The migration queues existing sessions/events/custom assets once, then tracks
+new inserts and meaningful updates in the transaction of the domain write. An
+asset deletion queues its previous identity/metadata before the record disappears.
+Queue rows have stable random operation IDs and an increasing sequence, so they
+survive restart and retain operation order. A failed queue write rolls back the
+corresponding domain statement/transaction; existing communication error handling
+remains nonblocking.
 
-- Keep unacknowledged data pending after failure or a missing response.
-- External triggers must not bypass backoff or create duplicate runs/timers.
-- Stop retrying acknowledged work after success; preserve newer or unacknowledged changes.
-- At the attempt limit, pause retries until the next eligible external trigger.
-- Distinguish temporary failures from invalid data or authentication needing
-  resolution; do not repeatedly send permanently rejected records.
-- Before logout/switching, cancel or safely finish account-specific work. Never
-  use another account's credentials or apply acknowledgments to its database.
-- Timers need not survive suspension/termination. Pending data must survive so
-  a later account-ready or foreground trigger can resume synchronization.
+The queued entities are:
 
-Retry parameters remain open. Consider server retry instructions and staggering
-client retries when designing them; neither policy is finalized.
+- Sessions: times and local identity, with account ownership validated before transport.
+- Events: local identity/session reference, event type, occurrence/update times,
+  and the supported version-1 historical labels/ordered items.
+- Custom assets: local identity, effective/default names, source type and timestamps,
+  including explicit deletion operations.
 
-### Illustrative retry sequence
+Dictionary data, image bytes, local file paths/URIs, local image snapshots, and
+technical metadata/signatures are not sent. Event projection strips local `image`
+objects from payloads while preserving IDs, labels and repetition. Builtin asset
+personalization never overwrites shared global metadata. Event/session history is
+not deleted when an asset is deleted.
 
-Session ends -> save final state -> upload fails -> wait 15 seconds -> retry
-fails -> wait 30 seconds -> retry fails -> wait 60 seconds -> retry succeeds ->
-persist acknowledgment and stop retrying accepted work. If the app stops, resume
-pending work at a later eligible trigger. These timings are examples, not defaults.
+Only explicit asset deletions are queued. An empty account database is not treated
+as authorization to delete unrelated server records or another device/account's data.
+Cold deletion checks authenticated ownership of the referenced custom asset and
+never changes shared builtin assets or deletes activity history.
 
-## Persistence and acknowledgment requirements
+Before each attempt, pending asset IDs are joined to current Hot rows in the same
+SQLite SELECT. Present means upsert with the latest names/times; absent means delete
+using retained queue metadata, even for an older queued upsert. Each operation ID
+is preserved for local acknowledgment. This also handles deletions beyond the first
+100 queued operations and edits after a device clock change. A mutation during an
+upload creates another queue row and is sent in the following batch.
 
-Apply these synchronization invariants:
+## Transport contract
 
-- Generate each event ID once and reuse it on retries; preserve occurrence times
-  and historical labels. Upload alone does not change event `updated_at`.
-- Same ID and accepted content: no duplicate event. Conflicting content: error.
-- Acknowledge only confirmed server persistence; retry safely if its response is lost.
-- Retain pending data across failures, logout, and restarts. An acknowledgment of
-  an older uploaded session/metadata state must not clear a newer local change.
-- Keep synchronization separate from local persistence and communication audio;
-  upload failures must not prevent sentence composition or playback.
+`src/sync/api.ts` sends the active bearer credential to `POST /sync/batches`:
 
-Playback repetition determines event creation; it is separate from upload retry
-deduplication. Follow [storage rules](sqlite.md) for account isolation and migrations.
+```json
+{
+  "version": 1,
+  "batchId": "<attempt UUID>",
+  "operations": [
+    {
+      "operationId": "<stable 32-character queue identifier>",
+      "entity": "session",
+      "action": "upsert",
+      "recordId": "<local UUID>",
+      "data": {
+        "startedAt": "<UTC timestamp>",
+        "endedAt": null,
+        "createdAt": "<UTC timestamp>",
+        "updatedAt": "<UTC timestamp>"
+      }
+    }
+  ]
+}
+```
 
-Server `received_at` is the first successful storage time and stays unchanged on
-retries. The current Hot DB schema includes a nullable copy as required by the latest ERD;
-it does not replace pending/acknowledgment tracking. Receipt persistence is not
-implemented because synchronization is not implemented.
+Entity values are `session`, `event` and `asset`. Only custom assets currently
+emit `delete`; the other supported operations are `upsert`. Event data includes
+`sessionId`, `eventType` and `payload`; asset data includes `assetName`,
+`defaultName` and `sourceType`. Ownership comes from authenticated identity, not a
+caller-selected `userId` inside the transmitted data.
 
-## Expected delay and remaining decisions
+Each batch contains at most 100 operations and fits a conservative 512 KiB UTF-8
+budget. A single oversized or malformed pending record remains queued and blocks
+that ordered batch; it is not silently discarded. Normal success drains subsequent
+batches, while overlapping actions share one uploader.
 
-Activity can wait until session end or another trigger, including after an app
-restart. Teacher dashboard updates are therefore not guaranteed to be realtime.
+An **empty HTTP 204** is the all-or-nothing success signal after server commit.
+Malformed success responses, missing responses and other failures acknowledge
+nothing. After valid success, the FE removes only the specific queue operation IDs
+that were sent. Later local
+actions produce new queue rows, so those changes remain pending independently.
+No entity-revision protocol or partial acceptance contract has been introduced.
 
-Before implementation, resolve:
+The Cold API sets event `received_at` from its clock on first insertion and retains
+it on replay. The empty 204 does not return receipt times, so Hot `received_at`
+remains unchanged. Occurrence times are preserved. Snapshot enrichment for local history may update
+the local event's `updated_at`; upload itself does not modify it.
 
-- Durable bookkeeping, atomic local change recording, and uploaded-version tracking
-  for mutable records, including changes during an upload.
-- Batch sizes, endpoints/contracts, record dependencies, and partial acceptance.
-- Retry delays/limits, failure classification, and persisted retry state.
-- Integrating the implemented account restoration/readiness flow and handling rejected
-  credentials during synchronization; see [authentication](Authentication.md).
-- PECS session start/end and crash recovery; backgrounding alone does not reliably end a session.
+## Failures and account lifecycle
 
-Keep these decisions open until explicitly resolved. Design durable bookkeeping,
-batch contracts, and mutation-during-upload handling before claiming reliable sync.
+There is no periodic retry timer and no connectivity/foreground upload callback.
+After failure, wait for another relevant user action. `429` respects the existing
+server cooldown before a subsequent action may retry. The cooldown is process-local;
+the durable operation queue survives process death. The server must still enforce
+its rate limit after a restart.
+
+Network work runs through `SessionController.withCredential`; SQLite work uses
+`withAccount` and the shared `withDatabase` queue. No database transaction is held
+open while awaiting HTTP. Logout/switching aborts requests and rejects late work;
+backgrounding cancels the uploader. A late successful response after cancellation
+does not clear the old account's queue. Cold UUIDs deduplicate session/event
+inserts; event snapshots are immutable, and old session updates cannot reopen a
+closed session. Session parents must already exist or precede their events in the
+batch. Ownership failures roll back the complete batch. Teachers can sync their
+custom metadata but cannot upload Student sessions/events through preview.
+
+Home shows a nonblocking pending/sending notice for the matching active account.
+After process restart, pending operations remain in SQLite and the next relevant
+action refreshes status and attempts transport. Only valid empty-204 delivery
+clears sent operations; failure retains the pending notice.
+
+## Limits and remaining verification
+
+No server receipt table or deletion tombstone exists, as requested. `operationId`
+and `batchId` are transport identifiers and are not persisted by Cold. The normal
+FE re-reads Hot asset state on each retry and has one ordered uploader. However,
+the server cannot identify a deliberately replayed obsolete asset upsert after its
+row was deleted, or retain ownership for a deleted UUID. Requests arriving out of
+order from multiple devices, including an old request arriving after a newer one
+committed, have no guaranteed conflict resolution. Cancellation does not undo a
+server commit. Asset IDs are not reused by normal local catalog creation.
+
+Do not infer a deletion from an empty Hot database. Only pending asset IDs are
+reconciled; unrelated server data is retained. There is no cross-device pull,
+asset-image-byte backup or dictionary cloud storage. Legacy UUID reconciliation
+and long-duration queue growth remain separate concerns.
+
+December 4 disposable PostgreSQL/HTTP checks verified real FE schema/outbox/
+coordinator/transport ingestion, replay, offline retention, explicit custom deletion
+after a lost response and report consumption. No configured application database
+was written. Successful ingestion still needs Android app/physical-device and
+hosted API checks. See [verification evidence](SyncFrontendVerification.md).

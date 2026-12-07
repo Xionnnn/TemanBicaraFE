@@ -1,15 +1,20 @@
 import { useState, type PropsWithChildren } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet,
-  Text, TextInput, View, type TextInputProps } from 'react-native';
+  Text, TextInput, View, useWindowDimensions, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Eye, EyeOff } from 'lucide-react-native';
+import { TemanBicaraLogo } from './TemanBicaraLogo';
 
 export function AuthForm({ children }: PropsWithChildren) {
+  const tablet = useWindowDimensions().width >= 600;
   return <SafeAreaView style={styles.page}><KeyboardAvoidingView style={styles.page}
     behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
       <View style={styles.form}>
-        <Text accessibilityRole="header" style={styles.brand}>TemanBicara</Text>
+        <View style={styles.brandHeader}>
+          <TemanBicaraLogo size={tablet ? 88 : 72} decorative />
+          <Text accessibilityRole="header" style={styles.brand}>TemanBicara</Text>
+        </View>
         {children}
       </View>
     </ScrollView>
@@ -62,7 +67,8 @@ export const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#FAFAFA' },
   scroll: { flexGrow: 1, paddingHorizontal: 24, paddingVertical: 40 },
   form: { width: '100%', maxWidth: 440, alignSelf: 'center', gap: 20 },
-  brand: { color: '#17202E', fontSize: 26, fontWeight: '700', textAlign: 'center', marginTop: 12, marginBottom: 28 },
+  brandHeader: { alignItems: 'center', gap: 12, marginTop: 12, marginBottom: 28 },
+  brand: { color: '#17202E', fontSize: 26, fontWeight: '700', textAlign: 'center' },
   field: { gap: 8 },
   label: { color: '#374151', fontSize: 15, fontWeight: '600' },
   input: { minHeight: 50, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1,

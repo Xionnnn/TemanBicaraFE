@@ -1,5 +1,21 @@
 # Authentication implementation
 
+December 1, 2026 Activity Diagram alignment supersedes the registration flow in
+the dated snapshot below. Registration now returns `201 { credential, account }`
+without sending an email or marking the email as verified. The frontend holds
+the response only in memory, displays the success modal, and on confirmation
+opens the account database, persists the credential, and enters Home. Login and
+bearer validation no longer require `email_verified_at`. Existing verification
+endpoints remain available for compatibility; they are not part of signup/login.
+Password recovery still verifies an emailed OTP. Logout now requires confirmation
+and continues to preserve account files and queue failed online revocations.
+See [flow alignment](ActivityFlowAlignment.md) for scope and verification.
+
+November 28, 2026: see [the current API integration guide](ApiIntegration.md) for
+the available endpoints, Android USB/emulator setup, response validation,
+rate-limit handling, and the limits of live verification. The dated original
+snapshot below is retained as historical context.
+
 Password recovery was added November 10, 2026; see [PasswordRecovery.md](PasswordRecovery.md)
 for the current recovery flow, API dependency, and database migration. The original
 authentication snapshot below retains its October 29 scope and verification history.
@@ -35,10 +51,12 @@ verification state. It aborts if affected records exist instead of dropping reco
 The backend has an identical copy in `Database/001-auth.sql`. It was applied during this task.
 `scripts/cold-db-auth-check.sql` checks live constraints with test records rolled back.
 
-Copy `.env.example` to `.env.local` and set `EXPO_PUBLIC_API_URL` to the API's HTTPS address
-reachable from the test device. A physical phone's localhost is not the development PC.
-The TLS certificate must be trusted by the device. Do not put database or SMTP secrets
-in `EXPO_PUBLIC_*` variables. Install dependencies with `npm install`, then `npx expo start`.
+Copy `.env.example` to `.env.local` and set `EXPO_PUBLIC_API_URL` to the API base
+address reachable from the test device, without `/auth`. Local Android development
+supports HTTP through the documented USB forwarding or emulator setup. Use HTTPS
+with a device-trusted certificate for hosted/release use. Do not put database or
+SMTP secrets in `EXPO_PUBLIC_*` variables. Install dependencies with `npm install`,
+then `npx expo start`. See [the Android connection steps](ApiIntegration.md#android-development-connection).
 
 ## Credential and account lifecycle
 

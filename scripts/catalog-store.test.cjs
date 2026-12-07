@@ -41,9 +41,9 @@ function adapt(sqlite, failOn) {
       if (failOn?.(sql)) throw new Error('simulated database failure');
       return sqlite.prepare(sql).run(...params);
     },
-    async withExclusiveTransactionAsync(task) {
+    async withTransactionAsync(task) {
       sqlite.exec('BEGIN EXCLUSIVE');
-      try { await task(db); sqlite.exec('COMMIT'); } catch (error) { sqlite.exec('ROLLBACK'); throw error; }
+      try { await task(); sqlite.exec('COMMIT'); } catch (error) { sqlite.exec('ROLLBACK'); throw error; }
     },
   };
   return db;

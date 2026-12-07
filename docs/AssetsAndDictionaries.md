@@ -72,20 +72,29 @@ is withdrawn; there is no "create copy" action.
 - The same duplicate rule applies to both paths and is checked again inside the save
   transaction. Both insert at `display_order` 0 and shift only that dictionary's cards.
 
-## Unresolved decisions
+## Decisions confirmed December 1, 2026
 
-Discuss these before treating an interpretation as settled:
+December 1, 2026 Activity Diagram alignment settles the editor behavior for this
+implementation: `asset_name` is the effective editable label, shared by all local
+dictionaries referencing that asset. Builtin reset restores `default_name` and
+`builtin_path`; only custom assets expose deletion. Deletion removes the asset
+and all its memberships. Previously recorded labels remain snapshots, and prior
+image files/references are retained locally. Dictionary covers, name/color/order,
+creation at position zero, and confirmed deletion are now persisted.
+Production starter tabs no longer append display-only mock cards. There are no
+bundled builtin picture files yet; starter tabs therefore begin empty.
+## Remaining decisions
 
-- The editable role of `asset_name` for builtin assets.
-- Reset semantics for custom assets.
-- Image retention in history after editing or deleting a custom image.
 - How builtin categories coexist with user-created dictionaries beyond the
   interim starter dictionaries.
+- Conversion of competing legacy label fields and missing dictionary colors in
+  the pre-October-27 schema. These databases are preserved without catalog writes.
 
 ## Schema transition
 
-Fresh databases follow the latest Hot ERD: `default_name` and
+Fresh databases preserve the latest Hot ERD fields: `default_name` and
 `dictionary_color` are required, membership ordering uses `display_order`, and
-`assets.label` and `asset_settings` are absent. This schema-definition update keeps
-version 1 and includes no migration. Existing databases retain their earlier schema;
-legacy label mapping and dictionary colors need resolution before a later upgrade.
+`assets.label` and `asset_settings` are absent. Version 2 adds explicit local cover/
+original-image references and initialization metadata; supported version 1 databases
+upgrade transactionally. See [storage rules](sqlite.md). Legacy label mapping and
+dictionary colors still need resolution for pre-October-27 databases.

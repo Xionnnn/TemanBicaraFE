@@ -1,5 +1,41 @@
 # SQLite and Account Storage
 
+December 4, 2026 sync implementation: existing v3 `sync_outbox` now uploads through
+the implemented UUID Cold endpoint. Pending custom asset IDs are projected from
+current Hot existence/metadata; a deleted row becomes delete even if an older
+upsert is still pending. Successful empty 204 clears only sent queue IDs. Hot
+`received_at` is unchanged because receipt timestamps are not returned. No new
+SQLite migration/table or Cold table is added. See [sync rules](SyncronizationRules.md).
+The dated preparation notes below describe their earlier stages.
+
+December 4, 2026 Cold ID alignment: the BE now has a UUID model and manual `005`
+migration for session/event/asset IDs. Hot SQLite UUIDs/schema are unchanged. No
+Cold database was migrated by this work. New records can share device UUIDs once
+the migration and future ingestion are applied; old Cold records require separate
+reconciliation with existing device identities. See [sync rules](SyncronizationRules.md).
+
+December 2, 2026 frontend sync preparation: schema version 3 adds `sync_outbox`
+and transactional SQL tracking of sessions, events, custom-asset updates and asset
+deletions. Supported v1/v2 upgrades preserve domain data and queue existing eligible
+rows. All reads/writes still use the initialized account connection and shared
+queue. No HTTP request runs inside a SQLite transaction. Custom files, dictionaries
+and builtin global metadata remain local/protected. Transport remains provisional:
+the backend returns 501 and local-to-Cold ID mapping is explicitly deferred.
+See [current synchronization rules](SyncronizationRules.md) for triggers,
+acknowledgment, deletion scope and limitations. Earlier version-2 notes below are
+retained as migration history.
+
+December 2, 2026: the communication catalog now writes Student PECS sessions and
+activity to the existing Hot tables. `app_metadata` keys
+`activity.last_message:<session-id>` store the last completed signature atomically
+with its event; keys are removed on normal close or abandoned-session recovery.
+Every activity operation uses `withAccount` and the shared `withDatabase` queue on
+the configured connection. Account closure waits for accepted work, attempts to
+close open sessions, then closes SQLite. No schema migration or deletion of
+historical records is introduced. See [activity rules](ActivityAndPlaybackRules.md)
+for lifecycle, snapshots, repetition, failures and the temporary output-button
+trigger while TTS is deferred. These writes do not implement pending sync bookkeeping.
+
 These rules supplement [AGENTS.md](../AGENTS.md). Read them before changing
 account storage, switching/logout, SQLite, migrations, or local image persistence.
 
@@ -48,14 +84,15 @@ Example for a future authenticated caller:
 
 ```ts
 import { openUserDatabase } from '../database/database';
+import { withDatabase } from '../database/workQueue';
 
 // Run after authenticating/restoring the active account; reuse this connection.
 const local = await openUserDatabase(authenticatedUser.id);
 
-const sessions = await local.database.getAllAsync(
+const sessions = await withDatabase(local.database, () => local.database.getAllAsync(
   'SELECT * FROM sessions WHERE user_id = ? ORDER BY started_at DESC',
   local.userId,
-);
+));
 
 // On logout/account switch: first stop sync and finish/cancel outstanding queries.
 await local.database.closeAsync();
@@ -90,9 +127,42 @@ await local.database.closeAsync();
 - Account work (catalog reads and saves) runs through `SessionController.withAccount`,
   which rejects work for an account that is no longer active. Logout and account
   switching wait for started work before closing the connection.
+- Class HTTP operations use `SessionController.withCredential`, which binds the
+  request to the active account and cancels it during account transitions. These
+  requests settle before the previous account's database closes. A server `401`
+  blocks online class operations without deleting or closing the local account.
+  Class lists and memberships are not added to the SQLite schema.
 - Update storage documentation and schema tests whenever storage behavior changes.
 
 ## Current schema
+
+December 1, 2026: version 2 upgrades the post-October-27 version 1 schema in a
+transaction on the account connection before it is exposed. It preserves all existing rows, foreign keys, occurrence
+times and receipt times. Fresh databases include the same upgrade. Added local
+extensions are `dictionaries.dictionary_image_path` (nullable cover reference),
+`assets.builtin_path` (original builtin image reference), and technical table
+`app_metadata` (one-time starter initialization). These are explicit extensions
+to the five Hot ERD domain tables, with no Cold schema change.
+After deleting every dictionary, reopening keeps the catalog empty.
+
+Catalog reads/writes are serialized per database and run within the active account's
+`withAccount` work. Image revisions get independent UUID file names. Dictionary
+deletion removes its memberships but keeps asset rows; custom asset deletion removes
+all memberships and the asset row. Before image edits/reset/deletion, existing
+valid message items without an image snapshot gain the previous path/source type.
+Labels, order, event IDs and occurrence times are retained. Updated payloads get
+the current `updated_at`; old image files remain for local history.
+
+Expo SDK 58's `withExclusiveTransactionAsync` creates another connection, which
+does not inherit connection-scoped `foreign_keys`. Catalog transactions therefore
+use `withTransactionAsync` on the initialized account connection. Every local read
+and write goes through `withDatabase`, preventing queries from interleaving with
+these transactions. Future local activity writers must use the same queue.
+
+The earlier pre-October-27 schema is left unchanged at version 1 so online account
+features remain accessible. The catalog refuses its competing label fields until
+a separate conversion decision is made; no data is reset. The following version 1
+description is retained as migration history.
 
 The initial version 1 schema now defines the five tables in the latest Hot ERD: `sessions`, `event_logs`,
 `assets`, `dictionaries`, and `assets_dictionaries`. It replaces `assets.label`

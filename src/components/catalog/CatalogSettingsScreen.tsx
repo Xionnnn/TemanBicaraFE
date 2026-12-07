@@ -1,31 +1,35 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../auth/AuthProvider';
-import { saveAccountWord } from '../../catalog/catalogData';
+import { changeAccountAsset, deleteAccountDictionary, saveAccountDictionary, saveAccountWord } from '../../catalog/catalogData';
 import { pickLibraryImage } from '../../catalog/imagePicker';
 import { useCatalog } from '../../catalog/useCatalog';
-import type { CatalogAsset, CatalogDictionary, WordRequest } from '../../catalog/types';
+import type { AssetChange, CatalogAsset, CatalogDictionary, DictionarySave, WordRequest } from '../../catalog/types';
 import { Action } from '../AuthForm';
 import { HomeIcon } from '../pecs/PecsIcons';
 import { CatalogAssetGrid } from './CatalogAssetGrid';
-import { PlaceholderNotice } from './CatalogControls';
+import { CreateDictionaryModal } from './CreateDictionaryModal';
+import { EditDictionaryModal } from './EditDictionaryModal';
+import { EditAssetModal } from './EditAssetModal';
 import { CreateWordModal, type SavedWord } from './CreateWordModal';
 import { DictionaryTabBar } from './DictionaryTabBar';
 
 export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
   const router = useRouter();
+  const { width, height } = useWindowDimensions();
+  const isTablet = width >= 600;
+  const isLandscape = width > height;
   const { controller } = useAuth();
   const { state, retry, refresh } = useCatalog(accountId);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [creatingDictionary, setCreatingDictionary] = useState(false);
+  const [editingDictionary, setEditingDictionary] = useState<CatalogDictionary | null>(null);
+  const [editingAsset, setEditingAsset] = useState<CatalogAsset | null>(null);
   const [creating, setCreating] = useState(false);
   const [gridRevision, setGridRevision] = useState(0);
-
-  // Edit actions are reserved for the edit task; they do nothing yet.
-  const editDictionary = (_dictionary: CatalogDictionary) => {};
-  const editAsset = (_asset: CatalogAsset) => {};
+  const [notice, setNotice] = useState('');
 
   const goHome = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
@@ -46,23 +50,47 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
     setGridRevision((value) => value + 1);
     return { label, refreshed };
   };
+  async function reloadSaved() {
+    try { await refresh(); setNotice(''); }
+    catch { setNotice('Perubahan sudah tersimpan. Buka ulang katalog untuk memperbarui tampilan.'); }
+    setGridRevision(value => value + 1);
+  }
+  async function saveDictionary(request: DictionarySave, create: boolean) {
+    await controller.withAccount(accountId, storage => saveAccountDictionary(storage, request, create));
+    await reloadSaved();
+    setSelectedId(request.dictionaryId);
+  }
+  async function deleteDictionary(id: string) {
+    await controller.withAccount(accountId, storage => deleteAccountDictionary(storage, id));
+    await reloadSaved();
+  }
+  async function saveAsset(request: AssetChange) {
+    await controller.withAccount(accountId, storage => changeAccountAsset(storage, request));
+    await reloadSaved();
+  }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <View style={styles.header}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+      <View style={[styles.header, isTablet && styles.headerTablet, isLandscape && styles.headerLandscape]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Kembali ke Beranda"
           onPress={goHome}
-          style={({ pressed }) => [styles.homeButton, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.homeButton, isTablet && styles.homeButtonTablet,
+            isLandscape && styles.homeButtonLandscape, pressed && styles.pressed]}
         >
-          <HomeIcon size={34} color="#111827" />
+          <HomeIcon size={isLandscape ? 32 : isTablet ? 38 : 34} color="#111827" />
         </Pressable>
-        <Text accessibilityRole="header" style={styles.title}>Pengaturan Katalog</Text>
-        <Text style={styles.subtitle}>Ubah gambar dan kumpulan kamus gambar</Text>
+        <View style={styles.heading}>
+          <Text accessibilityRole="header" style={[styles.title, isTablet && styles.titleTablet]}>Pengaturan Katalog</Text>
+          <Text style={styles.subtitle}>Ubah gambar dan kumpulan kamus gambar</Text>
+        </View>
+        <View style={[styles.headerSpacer, isTablet && styles.headerSpacerTablet,
+          isLandscape && styles.headerSpacerLandscape]} />
       </View>
 
       <View style={styles.body}>
+        {!!notice && <Text accessibilityRole="alert" style={styles.status}>{notice}</Text>}
         {state.status === 'loading' && (
           <View style={styles.center}>
             <ActivityIndicator color="#FFFFFF" />
@@ -87,15 +115,15 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
               dictionaries={catalog.dictionaries}
               selectedId={selected?.id ?? null}
               onSelect={(dictionary) => setSelectedId(dictionary.id)}
-              onCreate={() => setNotice('Membuat kamus baru akan tersedia nanti.')}
-              onEdit={editDictionary}
+              onCreate={() => setCreatingDictionary(true)}
+              onEdit={setEditingDictionary}
             />
             {selected ? (
               <CatalogAssetGrid
                 key={`${selected.id}:${gridRevision}`}
                 assets={catalog.assetsByDictionary[selected.id] ?? []}
                 onCreate={() => setCreating(true)}
-                onEdit={editAsset}
+                onEdit={setEditingAsset}
               />
             ) : (
               <View style={styles.center}>
@@ -115,7 +143,16 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
           onClose={() => setCreating(false)}
         />
       )}
-      <PlaceholderNotice message={notice} onClose={() => setNotice(null)} />
+      {creatingDictionary && catalog && (
+        <CreateDictionaryModal pickImage={pickLibraryImage} onSave={request => saveDictionary(request, true)}
+          onClose={() => setCreatingDictionary(false)} />
+      )}
+      {editingDictionary && catalog && <EditDictionaryModal key={editingDictionary.id}
+        dictionary={editingDictionary} dictionaries={catalog.dictionaries} pickImage={pickLibraryImage}
+        onSave={request => saveDictionary(request, false)} onDelete={() => deleteDictionary(editingDictionary.id)}
+        onClose={() => setEditingDictionary(null)} />}
+      {editingAsset && catalog && <EditAssetModal key={editingAsset.id} asset={editingAsset}
+        pickImage={pickLibraryImage} onSave={saveAsset} onClose={() => setEditingAsset(null)} />}
     </SafeAreaView>
   );
 }
@@ -123,17 +160,22 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F3F4F6',
   },
   header: {
+    flexDirection: 'row',
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 20,
+    paddingVertical: 12,
     alignItems: 'center',
-    gap: 4,
+    gap: 12,
   },
+  headerTablet: { paddingHorizontal: 24, paddingVertical: 14 },
+  headerLandscape: { paddingVertical: 6 },
+  heading: { flex: 1, minWidth: 0, gap: 4 },
+  headerSpacer: { width: 68 },
+  headerSpacerTablet: { width: 76 },
+  headerSpacerLandscape: { width: 64 },
   homeButton: {
-    alignSelf: 'flex-start',
     width: 68,
     height: 64,
     borderRadius: 12,
@@ -142,14 +184,16 @@ const styles = StyleSheet.create({
     borderColor: '#D1D5DB',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
   },
+  homeButtonTablet: { width: 76, height: 68, borderRadius: 14 },
+  homeButtonLandscape: { width: 64, height: 56 },
   title: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: '800',
     color: '#111827',
     textAlign: 'center',
   },
+  titleTablet: { fontSize: 24 },
   subtitle: {
     fontSize: 15,
     color: '#4B5563',

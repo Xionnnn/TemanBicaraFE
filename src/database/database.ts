@@ -1,7 +1,7 @@
 import { Directory, Paths } from 'expo-file-system';
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
-import { DATABASE_VERSION, INITIAL_SCHEMA } from './schema';
+import { migrateDatabase } from './schema';
 
 export const DATABASE_NAME = 'temanbicara.db';
 
@@ -19,20 +19,8 @@ export type UserDatabase = {
 export async function initializeDatabase(database: SQLiteDatabase): Promise<void> {
   await database.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 
-  await database.withExclusiveTransactionAsync(async (transaction) => {
-    const result = await transaction.getFirstAsync<{ user_version: number }>(
-      'PRAGMA user_version',
-    );
-    const version = result?.user_version ?? 0;
-
-    if (version > DATABASE_VERSION) {
-      throw new Error('This database was created by a newer version of TemanBicara.');
-    }
-
-    if (version === 0) {
-      await transaction.execAsync(INITIAL_SCHEMA);
-      await transaction.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);
-    }
+  await database.withTransactionAsync(async () => {
+    await migrateDatabase(database);
   });
 }
 

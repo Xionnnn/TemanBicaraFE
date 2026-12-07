@@ -1,9 +1,7 @@
-import { MOCK_CARDS, MOCK_CATEGORIES } from '../components/pecs/mockData';
+import { MOCK_CATEGORIES } from '../components/pecs/mockData';
 import type { StarterCatalog } from './catalogStore';
-import type { CatalogAsset } from './types';
 
-// Starter kamus are saved in each account's SQLite database on first catalog load.
-// Kamus are local and never synced, so every account can reuse these fixed IDs.
+// Local starter tab IDs are shared across accounts; their database rows remain isolated.
 const STARTER_IDS: readonly { id: string; mockCategoryId: string }[] = [
   { id: 'a0806ad0-8270-479b-8e17-59a1c94e8109', mockCategoryId: 'cat-kebutuhan' },
   { id: 'a2292faf-d036-4133-aea8-25fa2044ae5b', mockCategoryId: 'cat-aktivitas' },
@@ -18,24 +16,11 @@ function mockCategory(id: string) {
   return category;
 }
 
-// DUMMY cards from the PECS mocks. They are shown but never written to SQLite.
-function dummyCards(mockCategoryId: string): CatalogAsset[] {
-  return MOCK_CARDS.filter((card) => card.category === mockCategoryId).map((card) => ({
-    id: card.id,
-    name: card.name,
-    defaultName: card.name,
-    sourceType: 'builtin',
-    path: `${card.id}.png`,
-    dummy: true,
-  }));
-}
 
 export const STARTER_CATALOG: StarterCatalog = {
   dictionaries: STARTER_IDS.map(({ id, mockCategoryId }) => {
     const category = mockCategory(mockCategoryId);
     return { id, name: category.name, color: category.color };
   }),
-  dummyCards: Object.fromEntries(
-    STARTER_IDS.map(({ id, mockCategoryId }) => [id, dummyCards(mockCategoryId)]),
-  ),
+  dummyCards: {},
 };

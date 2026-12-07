@@ -101,16 +101,18 @@ test('dictionaries can be empty and share assets without duplicate memberships',
   assert.throws(() => database.exec("DELETE FROM assets WHERE id = 'asset-a'"), /FOREIGN KEY/);
 });
 
-test('the fresh schema has exactly the tables and columns in the Hot ERD', (t) => {
+test('the fresh schema preserves Hot ERD fields with local catalog storage extensions', (t) => {
   const database = createDatabase(t);
   const expected = {
     sessions: ['id', 'user_id', 'started_at', 'ended_at', 'created_at', 'updated_at'],
     event_logs: ['id', 'event_type', 'payload', 'created_at', 'updated_at', 'received_at', 'sessionid'],
-    assets: ['id', 'asset_name', 'default_name', 'created_at', 'updated_at', 'path', 'source_type'],
-    dictionaries: ['id', 'dictionary_name', 'created_at', 'updated_at', 'display_order', 'dictionary_color'],
+    assets: ['id', 'asset_name', 'default_name', 'created_at', 'updated_at', 'path', 'source_type', 'builtin_path'],
+    dictionaries: ['id', 'dictionary_name', 'created_at', 'updated_at', 'display_order', 'dictionary_color', 'dictionary_image_path'],
     assets_dictionaries: ['assetsid', 'dictionariesid', 'display_order'],
+    app_metadata: ['key', 'value'],
+    sync_outbox: ['sequence', 'operation_id', 'entity_type', 'entity_id', 'operation', 'payload', 'enqueued_at'],
   };
-  const tables = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all();
+  const tables = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
   assert.deepEqual(tables.map((row) => row.name), Object.keys(expected).sort());
   for (const [table, columns] of Object.entries(expected)) {
     const actual = database.prepare(`PRAGMA table_info(${table})`).all();

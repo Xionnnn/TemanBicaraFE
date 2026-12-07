@@ -1,5 +1,43 @@
 # Activity Events and Playback
 
+## Decisions confirmed December 2, 2026
+
+Student activity is now recorded locally from the communication catalog. Appending
+a card records `asset_selected` with `{ version: 1, assetId, label, image }`.
+Pressing the sentence-output button with a nonempty strip records
+`message_completed` using the version-1 ordered `items` contract below. The user
+explicitly approved this recording trigger while actual TTS remains deferred;
+the event does not assert that audio played. Teacher preview records neither
+events nor PECS sessions. Removing a card does not erase its selection event.
+
+The repetition rules below apply. A completion's event and last signature are
+saved in one transaction; a failed write does not advance the signature. The
+signature includes ordered IDs/labels and a clear boundary. Even if clearing the
+persisted signature fails, the next completion carries a new boundary and can be
+recorded. Extra output presses during processing and empty requests are ignored.
+Recording errors show a nonblocking notice; card selection and composition remain
+usable. No network requests or synchronization are added.
+
+A Student PECS session begins when the catalog route gains focus and ends on
+leaving it or logout/account closure. Backgrounding alone keeps it open. The next
+catalog entry closes abandoned sessions at their last persisted `updated_at`
+(the start time if no later activity was saved), then creates a new session.
+The sentence strip starts empty on each entry; no strip/signature restoration is
+attempted after process death. Logout waits for accepted local work and attempts
+session closure before closing SQLite. If that final write fails, local logout
+continues and the next entry uses the same abandoned-session recovery rule.
+
+The dated December 1 text below records the earlier implementation boundary.
+
+December 1, 2026: the local history reader now uses valid `message_completed`
+payloads for this account during the last 72 hours. Items may also carry an optional
+local image snapshot `{ "image": { "path": "custom-images/<uuid>.jpg", "sourceType": "custom" } }`.
+Before asset changes, missing snapshots on existing valid message items are filled
+with the previous picture reference in the same transaction, preserving historical
+labels, IDs and occurrence times. These local image references do not upload bytes
+or define a sync contract. See [flow alignment](ActivityFlowAlignment.md).
+Sentence playback and activity writing remain excluded from that change.
+
 These rules supplement [AGENTS.md](../AGENTS.md). They describe agreed behavior,
 not implemented functionality; inspect current code and [implementation status](ImplementationStatus.md).
 
@@ -18,6 +56,16 @@ snapshots. Repeated occurrences of the same asset are allowed. Do not replace
 historical labels with an asset's `default_name` or rewrite them after a rename.
 Validate event-specific payload semantics in application code; valid JSON alone
 is insufficient.
+
+December 1 reporting read contract: the Cold report recognizes `message_completed`
+payloads shaped as `{ "version": 1, "items": [{ "assetId": "...", "label": "..." }] }`.
+The ordered array must be nonempty and every item must have nonblank string
+references/labels. Duplicate cards are retained. Reporting groups exact historical
+label text and counts one occurrence per card; multiword labels stay one card.
+Invalid or unsupported eligible events produce an explicit ignored-event count.
+See the sibling backend's `docs/ActivityReports.md`. This establishes the reporting
+read shape; local event creation, the playback lifecycle, and synchronization
+ingestion are not implemented by the report and retain their separate decisions.
 
 ## Playback repetition rule
 
@@ -43,8 +91,8 @@ locally does not itself trigger an upload.
 
 ## Session lifecycle
 
-PECS session start/end behavior and crash recovery remain unresolved. Do not
-silently choose them or equate backgrounding the app with reliably ending a session.
+PECS session start/end and crash recovery follow the December 2 decision above.
+Do not equate backgrounding the app with ending a session.
 An active session permits `ended_at = NULL`; its `user_id` records ownership.
 Read [storage rules](sqlite.md) for persistence and synchronization rules for
 the agreed session-end upload trigger.
