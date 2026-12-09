@@ -406,9 +406,9 @@ for manual tests or controlled clocks/fixtures in the backend test suite.
 
 - [ ] **WORD-03** (P0, A)
 
-  Steps: In an empty target dictionary, open the saved-word list containing at least eight eligible assets. Scroll and select a result beyond the fifth.
+  Steps: In an empty target dictionary, open the saved-word list containing at least eight eligible assets, including builtin and custom pictures. Check their thumbnails, scroll and select a result beyond the fifth. Select a builtin word, then a custom word, checking the large preview for each.
 
-  Expected result: All eligible choices are reachable; the list is not limited to five. The selected word/picture fills the form.
+  Expected result: All eligible choices are reachable; the list is not limited to five. Builtin and custom thumbnails and selected-word previews display the complete pictures. The selected word/picture fills the form; the existing picture stays locked until the name is edited.
 
   Result: Not run
 

@@ -1,5 +1,17 @@
 # Implementation Status
 
+December 10, 2026 saved-word picture preview: CreateWordModal now uses the shared
+asset image resolver for saved-word thumbnails and the selected-word preview.
+Bundled builtin images, account-local custom files and personalized builtin pictures
+can display without requiring an imageUri for a bundled resource. Thumbnails use
+contain to preserve the complete picture. Selection still locks the image and
+confirmation reuses the original asset ID; editing the label clears that selection.
+All 19 focused catalog/preview tests, TypeScript, Expo lint and Android export passed.
+Three new component tests cover all 98 builtin references, custom/missing pictures,
+selection/switching, confirmation identity and gallery draft retention. Native
+Android visual rendering remains a device check; no storage/API/dependency change
+was introduced.
+
 December 10, 2026 voice settings visibility: the catalog hides the voice settings
 button and panel behind SHOW_SPEECH_SETTINGS=false while preserving their code.
 Automatic-only mode uses the first runtime Indonesian entry and ignores existing
