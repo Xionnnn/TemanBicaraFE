@@ -1,5 +1,25 @@
 # Activity Events and Playback
 
+## Expo Speech implementation, December 9, 2026
+
+The catalog now uses Expo Speech with an explicitly selected Indonesian device
+voice. A playback controller owns duplicate-press suppression while preparing or
+speaking. Accepted completions can queue behind earlier SQLite work; pending or
+failed activity writes do not prevent audio. Event/signature transactions and
+the repetition rules below remain unchanged.
+
+An accepted request snapshots the ordered effective labels after voice/input and
+account checks. It records `message_completed` independently of audio callbacks.
+Requests rejected before acceptance create no completion. Later synthesis failure
+or cancellation does not remove an already recorded event. Voice setup and voice
+previews create no Student events or sessions beyond the normal catalog lifecycle.
+
+Clear-all, catalog blur/unmount, backgrounding, logout and account changes cancel
+pending playback and stop audio; foregrounding never resumes it automatically.
+Backgrounding still does not end the PECS session. Individual card edits affect
+the next request, while audio uses the snapshot already submitted. See
+[TTS implementation and manual checks](TTS.md) for setup, tests and device limits.
+
 ## Decisions confirmed December 2, 2026
 
 Student activity is now recorded locally from the communication catalog. Appending

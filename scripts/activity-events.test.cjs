@@ -12,6 +12,7 @@ const { beginActivitySession, endAccountActivity, endActivitySession, recordActi
 const { readHistory } = require('../src/activity/historyStore.ts');
 const { withDatabase } = require('../src/database/workQueue.ts');
 const { SessionController, AccountChangedError } = require('../src/auth/session.ts');
+const { PlaybackController } = require('../src/speech/PlaybackController.ts');
 
 const first = '2026-12-02T10:00:00.000Z';
 const second = '2026-12-02T10:01:00.000Z';
@@ -75,14 +76,39 @@ test('clearing the strip resets repetition without removing earlier selections o
   assert.equal(f.events('asset_selected').length, 2);
 });
 
-test('rapid completion presses are ignored while processing, and inputs are snapshotted before queued writes', async t => {
+test('accepted completions queue while storage is busy and retain their input snapshots', async t => {
   const f = fixture(t); const r = f.recorder();
   const item = structuredClone(a);
   const pending = r.complete([item]);
-  assert.equal(r.complete([b]), null);
+  const next = r.complete([b]);
+  assert.ok(next);
   item.label = 'Changed later'; item.image.path = 'changed.jpg';
-  await pending;
+  await Promise.all([pending, next]);
   assert.deepEqual(JSON.parse(f.events('message_completed')[0].payload).items[0], a);
+  assert.deepEqual(JSON.parse(f.events('message_completed')[1].payload).items[0], b);
+});
+
+test('audio starts and replays while activity writes are pending; accepted snapshots persist in order', async t => {
+  const f = fixture(t); let release;
+  const blocked = new Promise(resolve => { release = resolve; });
+  const recorder = f.recorder({ run: work => f.run(async db => { await blocked; return work(db); }) });
+  const calls = [], writes = [];
+  const voice = { identifier: 'id-device', language: 'id-ID', name: 'Indonesia' };
+  const engine = { maxLength: 4000, voices: async () => [voice], stop: async () => {},
+    speak: (text, id, callbacks) => calls.push({ text, callbacks }) };
+  const playback = new PlaybackController({ engine, eligible: () => true,
+    readVoice: async () => voice.identifier, saveVoice: async () => {} });
+  t.after(() => { release(); playback.setActive(false); });
+  playback.setActive(true); await new Promise(resolve => setImmediate(resolve));
+  assert.equal(playback.play(a.label, () => writes.push(recorder.complete([a]))), true);
+  assert.equal(playback.play('duplicate'), false);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.length, 1); assert.equal(f.events('message_completed').length, 0);
+  calls[0].callbacks.onDone();
+  assert.equal(playback.play(b.label, () => writes.push(recorder.complete([b]))), true);
+  await new Promise(resolve => setImmediate(resolve)); assert.equal(calls.length, 2);
+  release(); await Promise.all(writes);
+  assert.deepEqual(f.events('message_completed').map(row => JSON.parse(row.payload).items[0].label), [a.label, b.label]);
 });
 
 test('event/signature/session changes roll back together; a failed write may be retried', async t => {

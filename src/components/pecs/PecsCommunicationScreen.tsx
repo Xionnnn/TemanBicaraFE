@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { CategoryBar } from './CategoryBar';
@@ -12,6 +12,9 @@ import { Action } from '../AuthForm';
 import { usePecsActivity } from '../../activity/usePecsActivity';
 import type { HistoryItem } from '../../activity/historyStore';
 import type { PecsCard, SentenceItem } from './types';
+import { useSentenceSpeech } from '../../speech/useSentenceSpeech';
+import { SpeechSettings } from './SpeechSettings';
+import { SHOW_SPEECH_SETTINGS } from '../../speech/config';
 
 export function PecsCommunicationScreen({ accountId }: { accountId: string }) {
   const router = useRouter();
@@ -22,12 +25,10 @@ export function PecsCommunicationScreen({ accountId }: { accountId: string }) {
   const catalog = state.status === 'ready' ? state.catalog : null;
   const selectedId = catalog?.dictionaries.find(dictionary => dictionary.id === selectedCategoryId)?.id
     ?? catalog?.dictionaries[0]?.id ?? '';
-  const [speechFeedback, setSpeechFeedback] = useState<string | null>(null);
-  const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (feedbackTimer.current) clearTimeout(feedbackTimer.current); }, []);
+  const speech = useSentenceSpeech(accountId);
+  const [settingsVisible, setSettingsVisible] = useState(false);
   const resetSentence = useCallback(() => {
-    sentence.current = []; setSentenceItems([]); setSpeechFeedback(null);
-    if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
+    sentence.current = []; setSentenceItems([]); setSettingsVisible(false);
   }, []);
   const activity = usePecsActivity(accountId, resetSentence);
 
@@ -58,40 +59,65 @@ export function PecsCommunicationScreen({ accountId }: { accountId: string }) {
 
   // Clear entire sentence strip
   const handleClearStrip = () => {
+    void speech.stop();
     resetSentence();
     activity.clear();
   };
 
-  // Playback action (speech deferred as requested; provides visual feedback for now)
   const handleSpeakSentence = () => {
     const items = sentence.current;
-    if (!items.length || !activity.complete(items.flatMap(item => item.card.activity ? [item.card.activity] : []))) return;
-    const sentenceText = items.map((item) => item.card.name).join(' ');
-    setSpeechFeedback(sentenceText);
-    if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
-    feedbackTimer.current = setTimeout(() => {
-      setSpeechFeedback(null);
-    }, 2500);
+    if (!items.length) return;
+    if (!speech.state.selectedId) {
+      if (SHOW_SPEECH_SETTINGS) setSettingsVisible(true);
+      else void speech.refresh();
+      return;
+    }
+    const snapshots = items.flatMap(item => item.card.activity ? [{ ...item.card.activity,
+      image: item.card.activity.image ? { ...item.card.activity.image } : undefined }] : []);
+    speech.play(items.map(item => item.card.name).join(' '), () => { activity.complete(snapshots); });
   };
+
+  const closeSpeechSettings = () => { void speech.stop(); setSettingsVisible(false); };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.container}>
         {/* Top Header: Home, Trash, Speaker */}
         <PecsHeader
-          onGoHome={() => router.replace('/home')}
+          onGoHome={() => { void speech.stop(); router.replace('/home'); }}
           onClearStrip={handleClearStrip}
           onSpeakSentence={handleSpeakSentence}
           isStripEmpty={sentenceItems.length === 0}
+          isSpeechBusy={speech.busy}
         />
 
-        {/* Visual feedback banner when speak is triggered */}
-        {speechFeedback && (
+        {SHOW_SPEECH_SETTINGS && <View style={styles.speechControls}>
+          <Text style={styles.speechStatus}>{speech.state.status === 'loading' ? 'Menyiapkan suara…'
+            : speech.state.selectedId ? 'Suara Indonesia siap' : 'Suara Indonesia belum tersedia'}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Atur suara Bahasa Indonesia"
+            disabled={speech.busy && speech.state.status !== 'loading'}
+            accessibilityState={{ disabled: speech.busy && speech.state.status !== 'loading' }}
+            onPress={() => setSettingsVisible(true)} style={({ pressed }) => [styles.settingsButton, pressed && { opacity: 0.7 }]}>
+            <Text style={styles.settingsText}>Atur suara</Text>
+          </Pressable>
+        </View>}
+        {!SHOW_SPEECH_SETTINGS && !speech.busy && !speech.state.selectedId && <View style={{ padding: 12, gap: 8 }}>
+          <Text style={styles.activityError}>Suara Indonesia belum tersedia. Pasang data suara Bahasa Indonesia
+            melalui pengaturan Teks ke ucapan di perangkat, lalu coba lagi.</Text>
+          <Action title="Coba lagi suara" onPress={() => { void speech.refresh(); }} />
+        </View>}
+        {['starting', 'speaking', 'stopping'].includes(speech.state.status) && (
           <View style={styles.feedbackBanner} accessibilityLiveRegion="polite">
-            <Text style={styles.feedbackText}>{`🔊 Membaca: "${speechFeedback}"`}</Text>
+            <Text style={styles.feedbackText}>{speech.state.status === 'speaking' ? `Membaca: ${speech.state.text}`
+              : speech.state.status === 'starting' ? 'Menyiapkan pembacaan…' : 'Menghentikan suara…'}</Text>
           </View>
         )}
+        {!!speech.state.error && <Text accessibilityRole="alert" style={styles.activityError}>{speech.state.error}</Text>}
         {!!activity.error && <Text accessibilityRole="alert" style={styles.activityError}>{activity.error}</Text>}
+        {SHOW_SPEECH_SETTINGS && <SpeechSettings visible={settingsVisible} state={speech.state} busy={speech.busy}
+          onClose={closeSpeechSettings} onChoose={speech.chooseVoice}
+          onTest={() => { speech.play('Halo, saya menggunakan Teman Bicara.'); }}
+          onRetry={() => { void speech.refresh(); }} onStop={() => { void speech.stop(); }} />}
 
         {/* Sentence Strip */}
         <SentenceStrip
@@ -150,4 +176,9 @@ const styles = StyleSheet.create({
     color: '#92400E',
   },
   activityError: { color: '#FFFFFF', backgroundColor: '#3F4940', padding: 8, fontSize: 16 },
+  speechControls: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingHorizontal: 12, paddingVertical: 4 },
+  speechStatus: { color: '#FFFFFF', fontSize: 16, flexGrow: 1, flexShrink: 1, flexBasis: 160 },
+  settingsButton: { minHeight: 48, minWidth: 100, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12,
+    backgroundColor: '#F3F4F6', borderRadius: 8 },
+  settingsText: { color: '#17202E', fontSize: 16, fontWeight: '700' },
 });

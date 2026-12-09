@@ -1,5 +1,13 @@
 # SQLite and Account Storage
 
+December 9, 2026 TTS: `app_metadata` key `speech.voice.v1` stores the selected
+device voice identifier in the existing account database. Reads/writes use
+`withAccount` and the shared database queue. This preference is local, creates
+no sync outbox operation, and requires no schema/version change. A missing or
+invalid identifier falls back to the first available Indonesian voice; it does not prove offline
+availability. A preference storage failure does not block voice selection or
+audio during the current catalog session. See [TTS](TTS.md).
+
 December 4, 2026 sync implementation: existing v3 `sync_outbox` now uploads through
 the implemented UUID Cold endpoint. Pending custom asset IDs are projected from
 current Hot existence/metadata; a deleted row becomes delete even if an older
