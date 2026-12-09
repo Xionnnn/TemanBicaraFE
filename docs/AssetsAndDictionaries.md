@@ -81,12 +81,34 @@ dictionaries referencing that asset. Builtin reset restores `default_name` and
 and all its memberships. Previously recorded labels remain snapshots, and prior
 image files/references are retained locally. Dictionary covers, name/color/order,
 creation at position zero, and confirmed deletion are now persisted.
-Production starter tabs no longer append display-only mock cards. There are no
-bundled builtin picture files yet; starter tabs therefore begin empty.
+Production starter tabs no longer append display-only mock cards. At that date,
+there were no bundled builtin picture files; the December 10 integration below
+replaces that empty starter content.
+
+## Decisions confirmed December 10, 2026
+
+- The supplied PECS package contains 98 pictures in 13 categories. Category names
+  and copied directories omit the source numbering; numeric source order is retained.
+- Categories coexist with user-created dictionaries. The separate `asset default`
+  dictionary includes every builtin asset through shared asset IDs, not copied rows.
+  It cannot be deleted through catalog services and has no Delete action. Its
+  memberships are managed by the builtin pack; add custom words to ordinary
+  categories/dictionaries. Its existing name/color/cover/order editor stays available.
+- Builtin assets remain undeletable, locally editable and resettable. Deleting an
+  ordinary category preserves its assets and their membership in `asset default`.
+- Each account applies the versioned manifest transactionally on first catalog
+  load after updating. Existing custom labels, images, covers, dictionary order,
+  history and pending uploads are preserved. The five legacy starter IDs are reused;
+  an unchanged `Aktivitas` name becomes `Kegiatan`. New tabs append in existing accounts.
+- If a category already contains a user's same-word card (trimmed, case ignored),
+  keep that card and do not add a duplicate label there. The builtin is still stored
+  and included in `asset default`. Deleted categories are not recreated on later loads
+  or pack updates after their initial integration.
+- See [builtin asset maintenance](BuiltinAssets.md) for the manifest, stable IDs,
+  import command, Cold metadata seed and verification boundaries.
+
 ## Remaining decisions
 
-- How builtin categories coexist with user-created dictionaries beyond the
-  interim starter dictionaries.
 - Conversion of competing legacy label fields and missing dictionary colors in
   the pre-October-27 schema. These databases are preserved without catalog writes.
 

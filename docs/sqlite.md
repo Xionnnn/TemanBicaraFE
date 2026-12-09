@@ -1,5 +1,16 @@
 # SQLite and Account Storage
 
+December 10, 2026 builtin PECS content: catalog load seeds the 98 bundled assets,
+13 categories and the protected `asset default` dictionary in one transaction per
+account, without changing schema version 3. Existing `app_metadata` stores
+`builtin_catalog_version`, `builtin_dictionary:<id>` and `protected_dictionary:<id>`.
+These distinguish content updates, deleted categories and service-level deletion/
+membership protection. Supported v1/v2 schemas still use the existing initializer
+upgrade before catalog access; unsupported legacy schemas remain untouched.
+Seed failures roll back the entire pack and retry on a later catalog read. Builtin
+metadata does not enter the sync outbox. No configured application database was
+opened or changed while implementing this feature. See [builtin assets](BuiltinAssets.md).
+
 December 4, 2026 sync implementation: existing v3 `sync_outbox` now uploads through
 the implemented UUID Cold endpoint. Pending custom asset IDs are projected from
 current Hot existence/metadata; a deleted row becomes delete even if an older

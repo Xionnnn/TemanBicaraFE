@@ -122,7 +122,7 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
               <CatalogAssetGrid
                 key={`${selected.id}:${gridRevision}`}
                 assets={catalog.assetsByDictionary[selected.id] ?? []}
-                onCreate={() => setCreating(true)}
+                onCreate={selected.isProtected ? undefined : () => setCreating(true)}
                 onEdit={setEditingAsset}
               />
             ) : (

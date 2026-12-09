@@ -1,5 +1,22 @@
 # Implementation Status
 
+December 10, 2026 builtin PECS integration: all 98 supplied images are bundled with
+13 numbered-prefix-free categories and an additional `asset default` dictionary.
+The aggregate shares the same builtin IDs, cannot be deleted and offers no custom
+word insertion. Category covers use the first supplied image, with existing custom
+covers taking precedence. Account-scoped, versioned content initialization preserves
+custom data/order/history/outbox, skips same-word category collisions and does not
+recreate categories deleted after integration. Builtins retain edit/reset behavior
+and deletion protection. Existing metadata stores content/protection markers; no
+SQLite schema/version, dependency or BE code change is included. A manual Cold UUID
+metadata seed is generated but has not been applied to any database.
+Verification: all 155 FE desktop tests, TypeScript, Expo lint and Android export
+passed; export contains the 98 pictures. Browser previews using native adapters
+verified phone/tablet landscape images, aggregate paging through the final two
+cards, no aggregate Delete/Add Word action and ordinary-category deletion controls.
+These previews do not verify Android touch, native persistence or standalone offline
+startup. See [builtin assets](BuiltinAssets.md).
+
 December 4, 2026 dictionary colors: the shared create/edit color field now opens
 an SVG rectangular hue/saturation field with brightness controls, a selected-color preview,
 six labeled default suggestions and a Done action. The existing HEX input stays

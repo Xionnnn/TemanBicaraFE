@@ -7,8 +7,9 @@ they do not inherit passes from earlier verification reports.
 The action-driven UUID sync endpoint and FE integration are implemented as of
 December 4. Existing Cold UUID columns (migration `005` for old databases) are
 required. Disposable SQLite/HTTP/PostgreSQL verification passed; run the checks
-below for the chosen application environment and Android device. TTS audio and
-bundled builtin images remain unavailable. No results are pre-checked here.
+below for the chosen application environment and Android device. TTS audio
+remains unavailable. Bundled builtin pictures and categories are integrated
+as of December 10. No results are pre-checked here.
 
 ## Test run record
 
@@ -85,7 +86,9 @@ marked complete when these categories were added.
   Password recovery needs a controlled inbox or
   local SMTP capture; ordinary `.test` addresses do not receive public email.
 - [ ] Prepare clearly different gallery pictures **Image A** and **Image B**.
-  New accounts have starter dictionary tabs but no builtin picture cards.
+  New accounts receive 98 builtin picture cards, 13 category dictionaries and the
+  protected `asset default` dictionary on first catalog load. Use a newly created
+  empty dictionary for empty-card checks; a fresh account is not an empty catalog.
 - [ ] Use **Class A** for T1 and **Class B** for T2. Create Class A in CLASS-01
   after checking the empty state; prepare Class B before isolation/deletion tests.
 - [ ] For saved-word tests, prepare at least eight eligible saved assets outside
@@ -376,9 +379,9 @@ for manual tests or controlled clocks/fixtures in the backend test suite.
 
 - [ ] **DICT-06** (P1, A)
 
-  Steps: With expendable test data, delete every dictionary; reopen/restart the app; create a new dictionary.
+  Steps: With expendable test data, delete every deletable dictionary; attempt deletion of asset default; reopen/restart the app; create a new dictionary.
 
-  Expected result: Deleted starter tabs do not reappear. The empty catalog still permits creating a dictionary.
+  Expected result: Deleted categories do not reappear. The asset default dictionary cannot be deleted, retains all 98 builtin assets and permits browsing. Creating another dictionary remains available.
 
   Result: Not run
 
@@ -847,11 +850,13 @@ Do not repoint destructive test suites at a shared or production database.
 
 - [ ] **LATER-02** (A)
 
-  Dependency: Bundled builtin images and seeded builtin asset data
+  Prerequisite: December 10 builtin package. This case retains its original ID but is now executable.
 
-  Check to run when available: Edit a builtin picture/label, cancel reset, then confirm reset and inspect its original picture/name and preserved history. Existing logic has desktop fixture coverage.
+  Steps: Verify 98 builtin pictures in asset default and the 13 unnumbered categories. Edit a builtin picture/label, cancel reset, then confirm reset and inspect its original picture/name and preserved history. Try deleting the builtin asset and asset default dictionary; delete an ordinary category and reopen the catalog. Repeat after restarting Android and switching accounts.
 
-  Current status: Blocked: builtin content is unavailable
+  Expected result: Builtin asset and aggregate deletion are unavailable/rejected. All builtin pictures remain in asset default after category deletion; deleted categories stay deleted. Reset restores the supplied name/image without changing history, and account personalization remains isolated.
+
+  Result: Not run
 
 ## Synchronization integration checks
 

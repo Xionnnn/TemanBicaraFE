@@ -14,6 +14,7 @@ export type CatalogErrorCode =
   | 'duplicate_word'
   | 'missing_dictionary'
   | 'missing_asset'
+  | 'protected_dictionary'
   | 'invalid_request'
   | 'legacy_schema';
 
@@ -28,10 +29,15 @@ export class CatalogError extends Error {
 }
 
 export type StarterCatalog = {
-  // Kamus every account starts with. Their IDs are fixed so dummy cards can follow them.
-  dictionaries: readonly { id: string; name: string; color: string }[];
+  dictionaries: readonly { id: string; name: string; color: string; imagePath?: string;
+    legacyName?: string; protected?: boolean }[];
   // Dummy cards per starter kamus ID, shown after saved cards and never stored.
   dummyCards: Readonly<Record<string, readonly CatalogAsset[]>>;
+  builtin?: {
+    version: string;
+    defaultDictionaryId: string;
+    assets: readonly { id: string; name: string; path: string; dictionaryId: string }[];
+  };
 };
 
 /** File operations limited to the active account's custom-images folder. */
@@ -128,6 +134,7 @@ type DictionaryRow = {
   dictionary_color: string;
   display_order: number;
   dictionary_image_path: string | null;
+  is_protected: number;
 };
 type AssetRow = {
   id: string;
@@ -161,6 +168,7 @@ async function ensureStarterDictionaries(
   starter: StarterCatalog,
   now: () => string,
 ): Promise<void> {
+  if (starter.builtin) return;
   if (await db.getFirstAsync("SELECT value FROM app_metadata WHERE key = 'catalog_initialized'")) return;
   await catalogTransaction(db, async (txn) => {
     if (await txn.getFirstAsync("SELECT value FROM app_metadata WHERE key = 'catalog_initialized'")) return;
@@ -178,6 +186,67 @@ async function ensureStarterDictionaries(
   });
 }
 
+async function ensureBuiltinCatalog(db: SQLiteDatabase, starter: StarterCatalog, now: () => string): Promise<void> {
+  const pack = starter.builtin;
+  if (!pack) return;
+  const versionKey = 'builtin_catalog_version';
+  if ((await db.getFirstAsync<{ value: string }>('SELECT value FROM app_metadata WHERE key = ?', versionKey))?.value === pack.version) return;
+  await catalogTransaction(db, async txn => {
+    if ((await txn.getFirstAsync<{ value: string }>('SELECT value FROM app_metadata WHERE key = ?', versionKey))?.value === pack.version) return;
+    const timestamp = now();
+    for (const dictionary of starter.dictionaries) {
+      const key = `builtin_dictionary:${dictionary.id}`;
+      const seeded = await txn.getFirstAsync('SELECT value FROM app_metadata WHERE key = ?', key);
+      const existing = await txn.getFirstAsync<{ id: string }>('SELECT id FROM dictionaries WHERE id = ?', dictionary.id);
+      // A deleted category stays deleted on later content updates. The aggregate is permanent.
+      if (!existing && (!seeded || dictionary.protected)) {
+        const last = await txn.getFirstAsync<{ position: number }>('SELECT COALESCE(MAX(display_order), -1) + 1 AS position FROM dictionaries');
+        await txn.runAsync(`INSERT INTO dictionaries
+          (id, dictionary_name, created_at, updated_at, display_order, dictionary_color, dictionary_image_path)
+          VALUES (?, ?, ?, ?, ?, ?, ?)`, dictionary.id, dictionary.name, timestamp, timestamp,
+          last?.position ?? 0, dictionary.color, dictionary.imagePath ?? null);
+      } else if (existing && !seeded) {
+        await txn.runAsync(`UPDATE dictionaries SET dictionary_image_path = COALESCE(dictionary_image_path, ?),
+          dictionary_name = CASE WHEN dictionary_name = ? THEN ? ELSE dictionary_name END WHERE id = ?`,
+          dictionary.imagePath ?? null, dictionary.legacyName ?? dictionary.name, dictionary.name, dictionary.id);
+      }
+      await txn.runAsync('INSERT OR IGNORE INTO app_metadata (key, value) VALUES (?, ?)', key, '1');
+      if (dictionary.protected) await txn.runAsync(
+        'INSERT OR REPLACE INTO app_metadata (key, value) VALUES (?, ?)', `protected_dictionary:${dictionary.id}`, '1');
+    }
+    const available = new Set((await txn.getAllAsync<{ id: string }>('SELECT id FROM dictionaries')).map(row => row.id));
+    for (const asset of pack.assets) {
+      const existing = await txn.getFirstAsync<{ source_type: string }>('SELECT source_type FROM assets WHERE id = ?', asset.id);
+      if (existing && existing.source_type !== 'builtin') throw new CatalogError('invalid_request');
+      await txn.runAsync(`INSERT INTO assets
+        (id, asset_name, default_name, created_at, updated_at, path, source_type, builtin_path)
+        VALUES (?, ?, ?, ?, ?, ?, 'builtin', ?) ON CONFLICT (id) DO NOTHING`,
+        asset.id, asset.name, asset.name, timestamp, timestamp, asset.path, asset.path);
+      for (const dictionaryId of [asset.dictionaryId, pack.defaultDictionaryId]) {
+        if (!available.has(dictionaryId)) continue;
+        const linked = await txn.getFirstAsync('SELECT assetsid FROM assets_dictionaries WHERE assetsid = ? AND dictionariesid = ?', asset.id, dictionaryId);
+        if (linked) continue;
+        // Keep a user's same-word card in its category. The builtin remains available in asset default.
+        const labels = await txn.getAllAsync<{ asset_name: string }>(`SELECT a.asset_name FROM assets a
+          JOIN assets_dictionaries ad ON ad.assetsid = a.id WHERE ad.dictionariesid = ?`, dictionaryId);
+        const current = await txn.getFirstAsync<{ asset_name: string }>('SELECT asset_name FROM assets WHERE id = ?', asset.id);
+        if (dictionaryId !== pack.defaultDictionaryId && labels.some(row => wordKey(row.asset_name) === wordKey(current!.asset_name))) continue;
+        const last = await txn.getFirstAsync<{ position: number }>(
+          'SELECT COALESCE(MAX(display_order), -1) + 1 AS position FROM assets_dictionaries WHERE dictionariesid = ?', dictionaryId);
+        await txn.runAsync('INSERT INTO assets_dictionaries (assetsid, dictionariesid, display_order) VALUES (?, ?, ?)',
+          asset.id, dictionaryId, last?.position ?? 0);
+      }
+    }
+    await txn.runAsync('INSERT OR REPLACE INTO app_metadata (key, value) VALUES (?, ?)', versionKey, pack.version);
+    await txn.runAsync("INSERT OR IGNORE INTO app_metadata (key, value) VALUES ('catalog_initialized', '1')");
+  });
+}
+
+async function assertEditableDictionary(db: SQLiteDatabase, dictionaryId: string): Promise<void> {
+  if (await db.getFirstAsync('SELECT value FROM app_metadata WHERE key = ?', `protected_dictionary:${dictionaryId}`))
+    throw new CatalogError('protected_dictionary');
+}
+
 export async function loadCatalog(
   db: SQLiteDatabase,
   starter: StarterCatalog,
@@ -186,9 +255,11 @@ export async function loadCatalog(
 ): Promise<Catalog> {
   await assertCurrentSchema(db);
   await ensureStarterDictionaries(db, starter, now);
+  await ensureBuiltinCatalog(db, starter, now);
 
   const dictionaryRows = await db.getAllAsync<DictionaryRow>(
-    `SELECT id, dictionary_name, dictionary_color, display_order, dictionary_image_path
+    `SELECT id, dictionary_name, dictionary_color, display_order, dictionary_image_path,
+       EXISTS(SELECT 1 FROM app_metadata WHERE key = 'protected_dictionary:' || dictionaries.id) AS is_protected
      FROM dictionaries ORDER BY display_order, created_at, id`,
   );
   const assetRows = await db.getAllAsync<AssetRow>(
@@ -218,6 +289,7 @@ export async function loadCatalog(
     displayOrder: row.display_order,
     imagePath: row.dictionary_image_path ?? undefined,
     imageUri: row.dictionary_image_path ? resolveImageUri(row.dictionary_image_path) : undefined,
+    isProtected: !!row.is_protected,
   }));
   const assetsByDictionary: Catalog['assetsByDictionary'] = {};
   for (const dictionary of dictionaries) assetsByDictionary[dictionary.id] = [];
@@ -245,6 +317,7 @@ async function assertWordFree(
     'SELECT id FROM dictionaries WHERE id = ?', dictionaryId,
   );
   if (!dictionary) throw new CatalogError('missing_dictionary');
+  await assertEditableDictionary(db, dictionaryId);
 
   const rows = await db.getAllAsync<{ asset_name: string }>(
     `SELECT a.asset_name FROM assets_dictionaries AS ad
@@ -422,6 +495,7 @@ export async function saveDictionary(db: SQLiteDatabase, files: CustomImageFiles
 
 export async function deleteDictionary(db: SQLiteDatabase, dictionaryId: string): Promise<void> {
   await catalogTransaction(db, async txn => {
+    await assertEditableDictionary(txn, dictionaryId);
     await txn.runAsync('DELETE FROM assets_dictionaries WHERE dictionariesid = ?', dictionaryId);
     await txn.runAsync('DELETE FROM dictionaries WHERE id = ?', dictionaryId);
     await compactOrder(txn);
