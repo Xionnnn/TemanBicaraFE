@@ -40,5 +40,11 @@ yarn-error.*
 /ios
 /android
 
+# Downloaded build inputs; reproduce with npm run tts:prepare.
+.cache/tts/
+modules/teman-bicara-tts/vendor/
+modules/teman-bicara-tts/android/src/main/assets/teman-bicara-tts/
+modules/teman-bicara-tts/android/build/
+
 #idea files
 .idea

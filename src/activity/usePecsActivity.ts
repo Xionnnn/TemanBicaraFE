@@ -40,7 +40,7 @@ export function usePecsActivity(accountId: string, resetSentence: () => void) {
     select: (item: HistoryItem) => { void current.current?.select(item); },
     complete: (items: readonly HistoryItem[]) => {
       if (controller.getSnapshot().account?.role === 'Teacher') return items.length > 0;
-      return !!current.current?.complete(items);
+      return current.current?.recordAcceptedMessage(items);
     },
     clear: () => { void current.current?.clear(); },
   };

@@ -1,5 +1,26 @@
 # Implementation Status
 
+December 9, 2026 Android TTS crash fix: a physical-device crash report showed
+SIGABRT after sherpa-onnx JNI could not find `invoke(float[]): Integer` on the
+generated Kotlin lambda. A named `SynthesisCallback` now supplies that exact
+method, with a consumer keep rule for release optimization. Module compilation
+and two JVM tests passed, verifying the reflected method signature and the
+continue/cancel return values. TypeScript, Expo lint and 28 playback/activity
+tests also passed. Audio playback on a rebuilt APK still requires a device
+retest; this is not yet a verified end-to-end speech fix.
+
+December 7, 2026 Android TTS development: the sentence speaker now uses an Android
+Expo module with a bundled Supertonic 3 INT8 Indonesian voice and pinned
+sherpa-onnx runtime. A controller ignores overlapping presses, snapshots labels,
+and cancels on clear, route exit, background and account invalidation. Activity
+recording remains independent; unchanged replay speaks without duplicate events
+and Teacher preview records no student activity. Build-time artifact preparation
+and checks replace runtime voice downloads. Fifteen playback tests pass,
+including real SQLite recorder integration. Android audio, pronunciation,
+cancellation latency and minimum-spec performance remain unverified. The user
+requested development first and deferred ADB/manual testing. See
+[TTS development](TextToSpeech.md); older dated TTS deferrals below are historical.
+
 December 4, 2026 dictionary colors: the shared create/edit color field now opens
 an SVG rectangular hue/saturation field with brightness controls, a selected-color preview,
 six labeled default suggestions and a Done action. The existing HEX input stays

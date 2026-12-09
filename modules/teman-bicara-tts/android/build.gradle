@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.temanbicara'
+version = '1.0.0'
+
+android {
+  namespace 'expo.modules.temanbicaratts'
+  defaultConfig { consumerProguardFiles 'consumer-rules.pro' }
+  androidResources { noCompress += ['onnx', 'bin'] }
+}
+
+dependencies {
+  implementation 'com.temanbicara.vendor:sherpa-onnx:2.0.3'
+  testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.register('verifyBundledTts', Exec) {
+  workingDir rootProject.projectDir.parentFile
+  commandLine 'node', 'scripts/prepare-tts.cjs', '--check'
+}
+tasks.named('preBuild').configure { dependsOn 'verifyBundledTts' }

@@ -27,6 +27,7 @@
       "expo-sqlite",
       "expo-router",
       "expo-secure-store",
+      "./plugins/withBundledTts.cjs",
       [
         "expo-image-picker",
         {

@@ -1,5 +1,17 @@
 # Activity Events and Playback
 
+## Android TTS development, December 7, 2026
+
+The sentence speaker is now wired to a bundled Indonesian native engine. One
+request runs at a time; accepted text is snapshotted. Clearing the strip, leaving
+the catalog, backgrounding and account invalidation cancel speech without resume.
+Logging stays independent of audio, and `message_completed` retains its accepted
+output-request meaning. Accepted requests enqueue their own persistence work, so
+a slow earlier write cannot discard a later accepted sentence. The earlier dated
+deferrals below describe past scope.
+See [TTS setup and verification](TextToSpeech.md) for build inputs, limitations
+and the device checklist. Native audio behavior requires manual verification.
+
 ## Decisions confirmed December 2, 2026
 
 Student activity is now recorded locally from the communication catalog. Appending

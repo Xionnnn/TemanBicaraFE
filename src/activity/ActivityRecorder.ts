@@ -38,8 +38,14 @@ export class ActivityRecorder {
   complete(items: readonly HistoryItem[]): Promise<boolean> | null {
     if (!this.enabled() || this.completing || !items.length) return null;
     this.completing = true;
+    return this.recordAcceptedMessage(items)!.finally(() => { this.completing = false; });
+  }
+
+  // The speech coordinator has already accepted and locked this playback request.
+  recordAcceptedMessage(items: readonly HistoryItem[]): Promise<boolean> | null {
+    if (!this.enabled() || !items.length) return null;
     const event = this.event('message_completed', items);
-    return this.submit(db => recordActivity(db, this.deps.session, event)).finally(() => { this.completing = false; });
+    return this.submit(db => recordActivity(db, this.deps.session, event));
   }
 
   clear(): Promise<boolean> {

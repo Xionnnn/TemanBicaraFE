@@ -6,6 +6,7 @@ type PecsHeaderProps = {
   onClearStrip: () => void;
   onSpeakSentence: () => void;
   isStripEmpty?: boolean;
+  isSpeaking?: boolean;
 };
 
 export function PecsHeader({
@@ -13,15 +14,16 @@ export function PecsHeader({
   onClearStrip,
   onSpeakSentence,
   isStripEmpty = false,
+  isSpeaking = false,
 }: PecsHeaderProps) {
   const { width, height } = useWindowDimensions();
   const isTablet = width >= 600;
   const isLandscape = width > height;
   const iconSize = isLandscape ? 32 : isTablet ? 38 : 34;
+  const speechDisabled = isStripEmpty || isSpeaking;
 
   return (
     <View style={[styles.header, isTablet && styles.headerTablet, isLandscape && styles.headerLandscape]}>
-      {/* Left: Home button */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Kembali ke Beranda"
@@ -38,7 +40,6 @@ export function PecsHeader({
       </Pressable>
 
       <View style={[styles.rightGroup, isTablet && styles.rightGroupTablet]}>
-        {/* Middle-Right: Trash button */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Hapus semua kartu di kalimat"
@@ -57,23 +58,22 @@ export function PecsHeader({
           <TrashIcon size={iconSize} color={isStripEmpty ? '#9CA3AF' : '#111827'} />
         </Pressable>
 
-        {/* Far-Right: Speak button */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Putar suara kalimat"
           accessibilityHint="Membacakan kartu-kartu yang telah dipilih"
-          accessibilityState={{ disabled: isStripEmpty }}
-          disabled={isStripEmpty}
+          accessibilityState={{ disabled: speechDisabled, busy: isSpeaking }}
+          disabled={speechDisabled}
           onPress={onSpeakSentence}
           style={({ pressed }) => [
             styles.button,
             isTablet && styles.buttonTablet,
             isLandscape && styles.buttonLandscape,
-            isStripEmpty && styles.disabled,
-            pressed && !isStripEmpty && styles.pressed,
+            speechDisabled && styles.disabled,
+            pressed && !speechDisabled && styles.pressed,
           ]}
         >
-          <SpeakerIcon size={iconSize} color={isStripEmpty ? '#9CA3AF' : '#111827'} />
+          <SpeakerIcon size={iconSize} color={speechDisabled ? '#9CA3AF' : '#111827'} />
         </Pressable>
       </View>
     </View>
