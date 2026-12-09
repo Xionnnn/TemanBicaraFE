@@ -1,10 +1,15 @@
 @echo off
 setlocal
 
-set "ADB_EXE=%USERPROFILE%\AppData\Local\Android\Sdk\platform-tools\adb.exe"
+set "ADB_EXE="
+if defined ANDROID_HOME if exist "%ANDROID_HOME%\platform-tools\adb.exe" set "ADB_EXE=%ANDROID_HOME%\platform-tools\adb.exe"
+if not defined ADB_EXE if defined ANDROID_SDK_ROOT if exist "%ANDROID_SDK_ROOT%\platform-tools\adb.exe" set "ADB_EXE=%ANDROID_SDK_ROOT%\platform-tools\adb.exe"
+if not defined ADB_EXE for /f "delims=" %%A in ('where adb.exe 2^>nul') do if not defined ADB_EXE set "ADB_EXE=%%A"
+if not defined ADB_EXE if exist "%USERPROFILE%\AppData\Local\Android\Sdk\platform-tools\adb.exe" set "ADB_EXE=%USERPROFILE%\AppData\Local\Android\Sdk\platform-tools\adb.exe"
+if not defined ADB_EXE if exist "C:\Android\platform-tools\adb.exe" set "ADB_EXE=C:\Android\platform-tools\adb.exe"
 
-if not exist "%ADB_EXE%" (
-    echo ERROR: adb.exe was not found. Update ADB_EXE in this script.
+if not defined ADB_EXE (
+    echo ERROR: adb.exe was not found. Set ANDROID_HOME or add platform-tools to PATH.
     goto failed
 )
 
@@ -26,10 +31,12 @@ if errorlevel 1 goto failed
 
 echo.
 echo USB forwarding is ready. Start your API separately.
+echo The app will use http://127.0.0.1:5210 for this USB session.
 echo Starting Expo with IPv4 preferred...
 pushd "%~dp0.."
 if errorlevel 1 goto failed
 set "NODE_OPTIONS=%NODE_OPTIONS% --dns-result-order=ipv4first"
+set "EXPO_PUBLIC_API_URL=http://127.0.0.1:5210"
 call npx expo start --go --localhost --port 8081 --clear
 set "EXPO_EXIT_CODE=%ERRORLEVEL%"
 popd
