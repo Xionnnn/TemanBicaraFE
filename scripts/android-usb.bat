@@ -1,13 +1,17 @@
 @echo off
 setlocal
 
-set "ADB_EXE=%USERPROFILE%\AppData\Local\Android\Sdk\platform-tools\adb.exe"
+if not defined ANDROID_HOME if exist "C:\Android\Sdk\platform-tools\adb.exe" set "ANDROID_HOME=C:\Android\Sdk"
+if not defined ANDROID_HOME set "ANDROID_HOME=%USERPROFILE%\AppData\Local\Android\Sdk"
+set "ADB_EXE=%ANDROID_HOME%\platform-tools\adb.exe"
+set "PATH=%ANDROID_HOME%\platform-tools;%PATH%"
 
 if not exist "%ADB_EXE%" (
-    echo ERROR: adb.exe was not found. Update ADB_EXE in this script.
+    echo ERROR: adb.exe was not found. Set ANDROID_HOME to your Android SDK folder.
     goto failed
 )
 
+echo Using Android SDK: %ANDROID_HOME%
 echo Checking the USB-connected Android phone...
 "%ADB_EXE%" -d get-state
 if errorlevel 1 goto failed

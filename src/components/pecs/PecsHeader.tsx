@@ -6,6 +6,7 @@ type PecsHeaderProps = {
   onClearStrip: () => void;
   onSpeakSentence: () => void;
   isStripEmpty?: boolean;
+  isSpeechBusy?: boolean;
 };
 
 export function PecsHeader({
@@ -13,6 +14,7 @@ export function PecsHeader({
   onClearStrip,
   onSpeakSentence,
   isStripEmpty = false,
+  isSpeechBusy = false,
 }: PecsHeaderProps) {
   const { width, height } = useWindowDimensions();
   const isTablet = width >= 600;
@@ -62,18 +64,18 @@ export function PecsHeader({
           accessibilityRole="button"
           accessibilityLabel="Putar suara kalimat"
           accessibilityHint="Membacakan kartu-kartu yang telah dipilih"
-          accessibilityState={{ disabled: isStripEmpty }}
-          disabled={isStripEmpty}
+          accessibilityState={{ disabled: isStripEmpty || isSpeechBusy, busy: isSpeechBusy }}
+          disabled={isStripEmpty || isSpeechBusy}
           onPress={onSpeakSentence}
           style={({ pressed }) => [
             styles.button,
             isTablet && styles.buttonTablet,
             isLandscape && styles.buttonLandscape,
-            isStripEmpty && styles.disabled,
-            pressed && !isStripEmpty && styles.pressed,
+            (isStripEmpty || isSpeechBusy) && styles.disabled,
+            pressed && !isStripEmpty && !isSpeechBusy && styles.pressed,
           ]}
         >
-          <SpeakerIcon size={iconSize} color={isStripEmpty ? '#9CA3AF' : '#111827'} />
+          <SpeakerIcon size={iconSize} color={isStripEmpty || isSpeechBusy ? '#9CA3AF' : '#111827'} />
         </Pressable>
       </View>
     </View>

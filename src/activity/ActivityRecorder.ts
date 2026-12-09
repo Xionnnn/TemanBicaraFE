@@ -12,7 +12,6 @@ type Dependencies = {
 export class ActivityRecorder {
   private deps: Dependencies;
   private closed = false;
-  private completing = false;
   private resetId: string;
 
   constructor(deps: Dependencies) { this.deps = deps; this.resetId = deps.uuid(); }
@@ -36,10 +35,9 @@ export class ActivityRecorder {
   }
 
   complete(items: readonly HistoryItem[]): Promise<boolean> | null {
-    if (!this.enabled() || this.completing || !items.length) return null;
-    this.completing = true;
+    if (!this.enabled() || !items.length) return null;
     const event = this.event('message_completed', items);
-    return this.submit(db => recordActivity(db, this.deps.session, event)).finally(() => { this.completing = false; });
+    return this.submit(db => recordActivity(db, this.deps.session, event));
   }
 
   clear(): Promise<boolean> {
