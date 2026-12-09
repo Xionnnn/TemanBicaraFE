@@ -1,5 +1,37 @@
 # Implementation Status
 
+December 10, 2026 voice settings visibility: the catalog hides the voice settings
+button and panel behind SHOW_SPEECH_SETTINGS=false while preserving their code.
+Automatic-only mode uses the first runtime Indonesian entry and ignores existing
+manual preferences without deleting them. No available Indonesian voice shows
+device setup guidance and a retry action instead of opening the hidden panel.
+
+December 10, 2026 TTS default: the catalog now selects the first available
+Indonesian voice automatically when no valid manual preference exists. Opening
+voice settings is optional. Missing preferences or preference read failures do
+not block playback, and a disappeared voice falls back to another Indonesian
+entry without switching languages. A later preference read cannot override a
+new manual choice or an active playback request. Offline capability still needs
+device verification for the voice actually used.
+
+December 9, 2026 device TTS: the communication catalog now uses expo-speech 58.0.4
+with explicit Indonesian voice selection and an account-local preference in the
+existing app_metadata table. A controller prevents overlapping requests, stops
+audio on clear/blur/background/account changes, and ignores canceled initialization
+or stale callbacks. Callback-driven feedback replaces the temporary 2.5-second
+banner. Voice setup offers preview/reload without creating communication events.
+Accepted Student completions queue independently of pending activity writes;
+event/signature transactions and repetition/Teacher rules are retained. No schema
+migration, Cold API change, AI model, native project or ADB operation is added.
+
+TypeScript, Expo lint, Android JavaScript export and all 172 desktop tests passed
+(the two loopback HTTP fixtures required running outside the network sandbox).
+Expo Doctor passed 19/20 checks; its remaining version-alignment check recommends
+updates to 12 existing packages. Their versions were not upgraded by this work,
+and expo-speech was not listed as mismatched. Native voice quality, startup delay,
+offline synthesis and lifecycle behavior on a phone remain manual acceptance checks.
+See [TTS setup and verification](TTS.md).
+
 December 4, 2026 dictionary colors: the shared create/edit color field now opens
 an SVG rectangular hue/saturation field with brightness controls, a selected-color preview,
 six labeled default suggestions and a Done action. The existing HEX input stays
