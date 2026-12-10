@@ -1,0 +1,780 @@
+{
+  "version": "3f9256249bcee4e8",
+  "defaultDictionaryId": "1410d854-4a04-5b75-bcda-0408a68b57a0",
+  "dictionaries": [
+    {
+      "id": "eac2c788-02d7-5064-9cc6-65d9c14ed419",
+      "name": "Penyusun Pesan",
+      "color": "#E0F2FE",
+      "imagePath": "Penyusun Pesan/Aku.jpeg"
+    },
+    {
+      "id": "93323673-c23b-5ee2-a321-54350005d832",
+      "name": "Permintaan",
+      "color": "#FEF3C7",
+      "imagePath": "Permintaan/Ambil.png"
+    },
+    {
+      "id": "1dba3f54-e247-5a9a-8798-f20e9ff9761e",
+      "name": "Pertanyaan",
+      "color": "#FCE7F3",
+      "imagePath": "Pertanyaan/apa.jpeg"
+    },
+    {
+      "id": "511ee888-4b01-55c1-86e9-8aed5ceefd74",
+      "name": "Sapaan",
+      "color": "#DCFCE7",
+      "imagePath": "Sapaan/dadah.jpeg"
+    },
+    {
+      "id": "071dc232-3bff-47a6-a781-9759c987f6f4",
+      "name": "Perasaan",
+      "color": "#F3E8FF",
+      "imagePath": "Perasaan/bosan.jpeg"
+    },
+    {
+      "id": "a0806ad0-8270-479b-8e17-59a1c94e8109",
+      "name": "Kebutuhan",
+      "color": "#D9D9D9",
+      "imagePath": "Kebutuhan/haus.jpeg"
+    },
+    {
+      "id": "26d71db8-445f-4781-96a4-51436c1359f7",
+      "name": "Orang",
+      "color": "#E0F2FE",
+      "imagePath": "Orang/ayah.png"
+    },
+    {
+      "id": "51d505d4-615e-53e6-b0cf-9d23b55ae2ef",
+      "name": "Tempat",
+      "color": "#FEF3C7",
+      "imagePath": "Tempat/kantin.png"
+    },
+    {
+      "id": "a2292faf-d036-4133-aea8-25fa2044ae5b",
+      "name": "Kegiatan",
+      "color": "#FCE7F3",
+      "imagePath": "Kegiatan/belajar.png",
+      "legacyName": "Aktivitas"
+    },
+    {
+      "id": "84c467e7-4079-4172-9058-600b05afc818",
+      "name": "Benda",
+      "color": "#DCFCE7",
+      "imagePath": "Benda/botol.jpeg"
+    },
+    {
+      "id": "f67814d6-621b-58ec-8e90-b80b44e3d0d6",
+      "name": "Arah",
+      "color": "#F3E8FF",
+      "imagePath": "Arah/atas.png"
+    },
+    {
+      "id": "fefe9552-005d-5fb4-995c-29e4bb8e0b26",
+      "name": "Perhitungan",
+      "color": "#D9D9D9",
+      "imagePath": "Perhitungan/banyak.png"
+    },
+    {
+      "id": "9af33050-08b8-5ad3-b901-113d25b5c12d",
+      "name": "Angka",
+      "color": "#E0F2FE",
+      "imagePath": "Angka/delapan.png"
+    },
+    {
+      "id": "1410d854-4a04-5b75-bcda-0408a68b57a0",
+      "name": "asset default",
+      "color": "#D9D9D9",
+      "imagePath": "Penyusun Pesan/Aku.jpeg",
+      "protected": true
+    }
+  ],
+  "assets": [
+    {
+      "id": "64cf7003-32d1-5e39-bb12-f8db4502e086",
+      "name": "Aku",
+      "path": "Penyusun Pesan/Aku.jpeg",
+      "dictionaryId": "eac2c788-02d7-5064-9cc6-65d9c14ed419",
+      "sha256": "0b46ae19774f5652e4e60a43024242cd01243ef2147e600c5339e1ef7fa51ded"
+    },
+    {
+      "id": "0da7d55b-1f84-5a01-8524-46be7132004a",
+      "name": "atau",
+      "path": "Penyusun Pesan/atau.png",
+      "dictionaryId": "eac2c788-02d7-5064-9cc6-65d9c14ed419",
+      "sha256": "6d57be193ad2f77f62fb6827b809f0cab070f6eb4b8c08bd71b000ea84b89123"
+    },
+    {
+      "id": "a7d4c53f-7498-5504-b261-b8f0a0bd0766",
+      "name": "dan",
+      "path": "Penyusun Pesan/dan.jpeg",
+      "dictionaryId": "eac2c788-02d7-5064-9cc6-65d9c14ed419",
+      "sha256": "799eed92335ab5ae8e20326d88c2ba0ff99d891250ff46c9fb8c0d172f6c447b"
+    },
+    {
+      "id": "ff99b7bc-2d70-56de-a85f-7a31c9482704",
+      "name": "Dia",
+      "path": "Penyusun Pesan/Dia.png",
+      "dictionaryId": "eac2c788-02d7-5064-9cc6-65d9c14ed419",
+      "sha256": "dd5d3725c6dd363d8798efc5bda72308cd5de70d67c06d095adbc2e8834976af"
+    },
+    {
+      "id": "7ab71ade-2c73-5dd9-8e6f-f845321b3f0f",
+      "name": "ini",
+      "path": "Penyusun Pesan/ini.jpeg",
+      "dictionaryId": "eac2c788-02d7-5064-9cc6-65d9c14ed419",
+      "sha256": "6b5c35c4386a37b2f818c02391b8cdd4438f01f216d4b26d9a3cfa4fb6b1fcb0"
+    },
+    {
+      "id": "eb8e63d1-f214-50b3-9bcd-b8cabd30d552",
+      "name": "itu",
+      "path": "Penyusun Pesan/itu.png",
+      "dictionaryId": "eac2c788-02d7-5064-9cc6-65d9c14ed419",
+      "sha256": "e8ae2aeb5fe2aae658e004e250a7965cb5de7763f55ac96052b54b242c13577c"
+    },
+    {
+      "id": "8d341195-d94f-5f6e-a63f-64e7fa3177d3",
+      "name": "iya",
+      "path": "Penyusun Pesan/iya.jpeg",
+      "dictionaryId": "eac2c788-02d7-5064-9cc6-65d9c14ed419",
+      "sha256": "fd06bbf4c4d9809969bddd2511b96c30b7ee2ed6e158faaadffb82952fb8ecdb"
+    },
+    {
+      "id": "5e914e6f-5429-573b-9bcd-aa5a3e971ad4",
+      "name": "Kamu",
+      "path": "Penyusun Pesan/Kamu.jpeg",
+      "dictionaryId": "eac2c788-02d7-5064-9cc6-65d9c14ed419",
+      "sha256": "5ec489143366616d1ed3d35ec8f670fb60a556bbe26bce5c2f009a52039fbbea"
+    },
+    {
+      "id": "3e2a4d80-45d4-5ca6-9cbd-657f1f2bddf8",
+      "name": "mau",
+      "path": "Penyusun Pesan/mau.png",
+      "dictionaryId": "eac2c788-02d7-5064-9cc6-65d9c14ed419",
+      "sha256": "d948bd2111e2cd766777253da45a353cf2bbec674b77d4c2f1c1dbabeca0d304"
+    },
+    {
+      "id": "9f28333a-cbcd-5bb6-9116-fb99bba42133",
+      "name": "punya",
+      "path": "Penyusun Pesan/punya.jpeg",
+      "dictionaryId": "eac2c788-02d7-5064-9cc6-65d9c14ed419",
+      "sha256": "5160479bce33d190ad66977850ac781489a2fc75b5d3edae02800b102cdd9e38"
+    },
+    {
+      "id": "2f65a305-6cf0-536c-913e-eb3c4e3cd38b",
+      "name": "sekarang",
+      "path": "Penyusun Pesan/sekarang.png",
+      "dictionaryId": "eac2c788-02d7-5064-9cc6-65d9c14ed419",
+      "sha256": "657397688d1282aed49b20993e151d8f1250b003c4a2d4c4d28fd3aaf09552e4"
+    },
+    {
+      "id": "f0502917-5345-58b7-8d41-d1f0fa4f3474",
+      "name": "tidak",
+      "path": "Penyusun Pesan/tidak.jpeg",
+      "dictionaryId": "eac2c788-02d7-5064-9cc6-65d9c14ed419",
+      "sha256": "8139a50560bc16bb8805cf70ac302c9746f6f8d648efe494c1edaf0b8fa570f1"
+    },
+    {
+      "id": "4e80df7c-1ef1-5640-98e3-b0025007e916",
+      "name": "Ambil",
+      "path": "Permintaan/Ambil.png",
+      "dictionaryId": "93323673-c23b-5ee2-a321-54350005d832",
+      "sha256": "b867cbfba1c0e5450b728a89f981129a1588fd4a924e9931c91943c84b3e50f4"
+    },
+    {
+      "id": "cb08e0bc-cb23-558f-ae50-9d0268752462",
+      "name": "berhenti",
+      "path": "Permintaan/berhenti.png",
+      "dictionaryId": "93323673-c23b-5ee2-a321-54350005d832",
+      "sha256": "9ccaf37d7b7f838ae02cf1e07d8b703d8452dcb4a9da0c776151843eca8d0d84"
+    },
+    {
+      "id": "41e160d8-3c37-57d4-8e13-f3c68210afb8",
+      "name": "buka",
+      "path": "Permintaan/buka.jpeg",
+      "dictionaryId": "93323673-c23b-5ee2-a321-54350005d832",
+      "sha256": "7fa971c75dc5dd10f2143ec5dad0176809d1d0a26a3254cf80be0e06b1011e3d"
+    },
+    {
+      "id": "2a0ce57a-92d1-5eec-8549-800192f20219",
+      "name": "mulai",
+      "path": "Permintaan/mulai.png",
+      "dictionaryId": "93323673-c23b-5ee2-a321-54350005d832",
+      "sha256": "396519ca4bd268d1b5bcfbc073bbe88d03680db76430fd6c2c2f28bdc1b78544"
+    },
+    {
+      "id": "d9fbf731-c95b-5c0b-a212-3564a1054175",
+      "name": "selesai",
+      "path": "Permintaan/selesai.png",
+      "dictionaryId": "93323673-c23b-5ee2-a321-54350005d832",
+      "sha256": "7771a295112c16ff82f94c1e6f9cf92477631f1a389481588edc795b39593aa6"
+    },
+    {
+      "id": "a2910110-bda2-5167-b367-d5ae4cd2b54f",
+      "name": "taruh",
+      "path": "Permintaan/taruh.png",
+      "dictionaryId": "93323673-c23b-5ee2-a321-54350005d832",
+      "sha256": "c61f9219c6be8325c1d4c5ff5e5662b11b5b448fc382095c049ba382872aedda"
+    },
+    {
+      "id": "8dd134c9-a436-5946-95c8-a11d3dbc5f73",
+      "name": "tolong",
+      "path": "Permintaan/tolong.jpeg",
+      "dictionaryId": "93323673-c23b-5ee2-a321-54350005d832",
+      "sha256": "3117a2710641e66f74a84e1054c60e9fedf0fdf11d70fb8db8c5d325ff75f37b"
+    },
+    {
+      "id": "dcbc5636-5923-5d24-bac6-b537c06c71ef",
+      "name": "tunggu",
+      "path": "Permintaan/tunggu.png",
+      "dictionaryId": "93323673-c23b-5ee2-a321-54350005d832",
+      "sha256": "b7b6d673d5c90d75a9949a680720ef1f8f745ce6e326f3cf4a1a6ab429251d55"
+    },
+    {
+      "id": "ebc894ca-d630-516f-85e2-bef89f6e29fc",
+      "name": "tutup",
+      "path": "Permintaan/tutup.jpeg",
+      "dictionaryId": "93323673-c23b-5ee2-a321-54350005d832",
+      "sha256": "cd1c390bbb391bf4295cd777ced487e3638b7d15ae21105db555cbeac05cdb12"
+    },
+    {
+      "id": "9c40b29a-322a-577c-ae00-30392da85136",
+      "name": "apa",
+      "path": "Pertanyaan/apa.jpeg",
+      "dictionaryId": "1dba3f54-e247-5a9a-8798-f20e9ff9761e",
+      "sha256": "1076ad10dcf398c2e3641960317ca5b32f688e99bd71948d976ff66989249378"
+    },
+    {
+      "id": "f50ea924-7b3e-5c0b-bf6a-c93f4bc100bc",
+      "name": "belum paham",
+      "path": "Pertanyaan/belum paham.jpeg",
+      "dictionaryId": "1dba3f54-e247-5a9a-8798-f20e9ff9761e",
+      "sha256": "c2153a72ed15463e51c32fa32cf6b3e29a9433434c3f93456f9867f9757f467a"
+    },
+    {
+      "id": "7c1f7e60-50f6-59c9-b96d-ab6feb2b173b",
+      "name": "di mana",
+      "path": "Pertanyaan/di mana.jpeg",
+      "dictionaryId": "1dba3f54-e247-5a9a-8798-f20e9ff9761e",
+      "sha256": "296245aa57c46450c595fa64433d12e8169951e8dda72c1fed9484d552911d62"
+    },
+    {
+      "id": "85d1e35f-dd04-51ad-a967-2ea16cf4d833",
+      "name": "paham",
+      "path": "Pertanyaan/paham.jpeg",
+      "dictionaryId": "1dba3f54-e247-5a9a-8798-f20e9ff9761e",
+      "sha256": "de9b80a8051dcfb06cdcebb4b96f2701759ee2fe5f3bf649e1bbcb49d20960a7"
+    },
+    {
+      "id": "4bdfa235-7c7f-5c03-ba88-c371f8a1bb73",
+      "name": "siapa",
+      "path": "Pertanyaan/siapa.jpeg",
+      "dictionaryId": "1dba3f54-e247-5a9a-8798-f20e9ff9761e",
+      "sha256": "b623f60960215239fe2387b0b85ce810fb3c0ec8300fd5a8c6ab15d0a0144f52"
+    },
+    {
+      "id": "a1349245-d599-55da-8bcb-72619facd348",
+      "name": "ulangi",
+      "path": "Pertanyaan/ulangi.png",
+      "dictionaryId": "1dba3f54-e247-5a9a-8798-f20e9ff9761e",
+      "sha256": "879d3ca184ccabaf00bc3fc1dcfb87ac0317d6b3cdf8db7b95505a8210581ec3"
+    },
+    {
+      "id": "a1bf2007-a9a5-5703-a77f-7ab97f5acb52",
+      "name": "dadah",
+      "path": "Sapaan/dadah.jpeg",
+      "dictionaryId": "511ee888-4b01-55c1-86e9-8aed5ceefd74",
+      "sha256": "1067e9db451979d63eee977ece63c1648b71ea455ea50875a93797d11eca1583"
+    },
+    {
+      "id": "f2b29640-4f17-53b5-a4cd-ffd6affe4525",
+      "name": "halo",
+      "path": "Sapaan/halo.jpeg",
+      "dictionaryId": "511ee888-4b01-55c1-86e9-8aed5ceefd74",
+      "sha256": "1d1902cc17893fae3ef8672177ac48861d987eae6b915cf57ddd5ac9951109a8"
+    },
+    {
+      "id": "7b9b7fbb-0d64-5898-bd73-df4601723073",
+      "name": "maaf",
+      "path": "Sapaan/maaf.jpeg",
+      "dictionaryId": "511ee888-4b01-55c1-86e9-8aed5ceefd74",
+      "sha256": "a47ccc860af00f6e8c8bbece310d478fcad8b64b004e5095610ab72646366dee"
+    },
+    {
+      "id": "eb072ded-42e9-58e5-9d0c-0a3e1f072e7d",
+      "name": "terima kasih",
+      "path": "Sapaan/terima kasih.jpeg",
+      "dictionaryId": "511ee888-4b01-55c1-86e9-8aed5ceefd74",
+      "sha256": "a22b021bb9ae3a1e7366f6288474d714fcd5fa33f5ea333679cb260b263ac39c"
+    },
+    {
+      "id": "72c12d87-0a02-5200-b469-2e4f0f263fa2",
+      "name": "bosan",
+      "path": "Perasaan/bosan.jpeg",
+      "dictionaryId": "071dc232-3bff-47a6-a781-9759c987f6f4",
+      "sha256": "4b7c8b6c3509dad3418e51101d763daa4ff35e7c0b06269b1ece5ecab79c855e"
+    },
+    {
+      "id": "870e758b-8f99-5a34-9b2c-e02537177a4e",
+      "name": "lelah",
+      "path": "Perasaan/lelah.png",
+      "dictionaryId": "071dc232-3bff-47a6-a781-9759c987f6f4",
+      "sha256": "f7b6d4bf5357dadc45adfe5a8b2de9ac590241ca6bda98638033447f11fd9c11"
+    },
+    {
+      "id": "8abd82c4-9bbc-565d-a1e2-db339d81da49",
+      "name": "marah",
+      "path": "Perasaan/marah.png",
+      "dictionaryId": "071dc232-3bff-47a6-a781-9759c987f6f4",
+      "sha256": "aff05b98c18772a36dd2dc309be32a5c149cfacb62c9a41698e7455d998c1027"
+    },
+    {
+      "id": "a4a4c2de-d2f7-58db-9e98-9fa1ae4fc9a1",
+      "name": "sakit",
+      "path": "Perasaan/sakit.png",
+      "dictionaryId": "071dc232-3bff-47a6-a781-9759c987f6f4",
+      "sha256": "091a7ae2baf31219cfd4083f66a54e68ba0e6ff25d611fac1b65442f0f30aa58"
+    },
+    {
+      "id": "08814661-1983-58f6-a733-efb4b2aa5f58",
+      "name": "sedih",
+      "path": "Perasaan/sedih.jpeg",
+      "dictionaryId": "071dc232-3bff-47a6-a781-9759c987f6f4",
+      "sha256": "215d7e9ffb79bc6c4bb6a50f32ea15819553b6298774c833860f843d4a41b2ed"
+    },
+    {
+      "id": "e70337ff-24b0-5f68-8d4b-a8e715ac3e0b",
+      "name": "senang",
+      "path": "Perasaan/senang.png",
+      "dictionaryId": "071dc232-3bff-47a6-a781-9759c987f6f4",
+      "sha256": "3de3443d332c6a2483df840d1073053076d995f58ccc1fcfbac438a20e1066f1"
+    },
+    {
+      "id": "a6a617ac-e964-5863-ab30-4947cc075d8f",
+      "name": "takut",
+      "path": "Perasaan/takut.png",
+      "dictionaryId": "071dc232-3bff-47a6-a781-9759c987f6f4",
+      "sha256": "f1bd0da23f3370f62bad2cba224a139f213b4b6d077c48f20676854d8d7f8732"
+    },
+    {
+      "id": "486efb40-f1e9-56be-aaab-9167caec4519",
+      "name": "tidak nyaman",
+      "path": "Perasaan/tidak nyaman.png",
+      "dictionaryId": "071dc232-3bff-47a6-a781-9759c987f6f4",
+      "sha256": "cfe97075225f3200f842dba496083c32b948faad5708acde2f14eb4c510228d3"
+    },
+    {
+      "id": "ae28f1fc-c365-5d61-b4b3-e6b064a67210",
+      "name": "haus",
+      "path": "Kebutuhan/haus.jpeg",
+      "dictionaryId": "a0806ad0-8270-479b-8e17-59a1c94e8109",
+      "sha256": "fd8fff1a48277fc6aeba5d83f4f5716cb11c7bc2ceaf63ede75d21593c92b763"
+    },
+    {
+      "id": "4c55e9ca-276c-5735-a3b5-00d5e9c1a7c6",
+      "name": "istirahat",
+      "path": "Kebutuhan/istirahat.png",
+      "dictionaryId": "a0806ad0-8270-479b-8e17-59a1c94e8109",
+      "sha256": "bbb2be5bc1f48da29c2c09e3f754e45cde2aa9f8289de5815cab06e92ce619de"
+    },
+    {
+      "id": "f68e45ee-732b-5d4d-afc9-59c1dd889a3f",
+      "name": "lapar",
+      "path": "Kebutuhan/lapar.jpeg",
+      "dictionaryId": "a0806ad0-8270-479b-8e17-59a1c94e8109",
+      "sha256": "fb057697af741daab39e9e87008bbe35784b2af3f903aae9690a05be0a363595"
+    },
+    {
+      "id": "78735a19-db47-536a-9cf2-f1cd04319d03",
+      "name": "makan",
+      "path": "Kebutuhan/makan.png",
+      "dictionaryId": "a0806ad0-8270-479b-8e17-59a1c94e8109",
+      "sha256": "16cfd5a4ddb240983e395a9cdd82f075a5d18549caeed9f54e62d2feeb25c7e1"
+    },
+    {
+      "id": "32b3088f-497e-543d-af88-88b2d5a2dafe",
+      "name": "minum",
+      "path": "Kebutuhan/minum.png",
+      "dictionaryId": "a0806ad0-8270-479b-8e17-59a1c94e8109",
+      "sha256": "bd7c7a23698906fb3498015e19f47198bae000b28aaec7d1593a38d8ddf88b93"
+    },
+    {
+      "id": "479faf7c-e278-5ac9-bf0c-1745e16ea80b",
+      "name": "pulang",
+      "path": "Kebutuhan/pulang.jpeg",
+      "dictionaryId": "a0806ad0-8270-479b-8e17-59a1c94e8109",
+      "sha256": "33bbe5534ad7d2332066a04f9900a90e8c2a38551731f699b63d18feab808a26"
+    },
+    {
+      "id": "64fcc8bc-bba5-50ed-a0e6-e04b4c0f6c19",
+      "name": "ubah posisi",
+      "path": "Kebutuhan/ubah posisi.png",
+      "dictionaryId": "a0806ad0-8270-479b-8e17-59a1c94e8109",
+      "sha256": "a79c320667412141542190ef68d9b28e6b75dd923eaddbf0f712e6aa3a125cb9"
+    },
+    {
+      "id": "9441e880-39d3-5114-ba7d-00a7db841d0c",
+      "name": "ayah",
+      "path": "Orang/ayah.png",
+      "dictionaryId": "26d71db8-445f-4781-96a4-51436c1359f7",
+      "sha256": "a9bc195836c12f469c9e74f61772ea4e9a50e8891b06e7321e279d727abb00c9"
+    },
+    {
+      "id": "d5262de3-f560-5bbb-95a2-259969f68def",
+      "name": "guru",
+      "path": "Orang/guru.png",
+      "dictionaryId": "26d71db8-445f-4781-96a4-51436c1359f7",
+      "sha256": "8b86d5390911a40fbd6912efa09ccf2c82eb14dea964428af0789e40e5b5356c"
+    },
+    {
+      "id": "08f346c3-5a64-5d78-94ca-7bc7a6c0aced",
+      "name": "ibu",
+      "path": "Orang/ibu.png",
+      "dictionaryId": "26d71db8-445f-4781-96a4-51436c1359f7",
+      "sha256": "9546a359e06ed8aa7f5ad15bf78f227a7a8194e00c0862c63d6ce32d587dac6b"
+    },
+    {
+      "id": "7b9d75cd-f37a-590f-8757-1af73363968c",
+      "name": "teman",
+      "path": "Orang/teman.png",
+      "dictionaryId": "26d71db8-445f-4781-96a4-51436c1359f7",
+      "sha256": "53e05e9ab74e2ba602cd915ed59473cefcfe0e59ecde6a970dc5212a76ce6de4"
+    },
+    {
+      "id": "3ddb348e-4854-54ab-b57d-beb4fcb2467e",
+      "name": "kantin",
+      "path": "Tempat/kantin.png",
+      "dictionaryId": "51d505d4-615e-53e6-b0cf-9d23b55ae2ef",
+      "sha256": "b12268c84659fec7bf1d1cf57aacc8b92b2bfba3eaa1d5706eab6726cfc27da7"
+    },
+    {
+      "id": "649a3889-6952-524e-897e-37822af4fb6b",
+      "name": "kelas",
+      "path": "Tempat/kelas.png",
+      "dictionaryId": "51d505d4-615e-53e6-b0cf-9d23b55ae2ef",
+      "sha256": "61913bf207dace67133d1742868aeb84ce2eca5e1423175e75798335b4167078"
+    },
+    {
+      "id": "392e8512-9233-579d-9569-b341a615db90",
+      "name": "rumah",
+      "path": "Tempat/rumah.png",
+      "dictionaryId": "51d505d4-615e-53e6-b0cf-9d23b55ae2ef",
+      "sha256": "51ca9cc574d9e3e3e338f855a3a8044bb9145a7f67a097a598d5685510278ac2"
+    },
+    {
+      "id": "e00c71c4-36e0-5564-95e7-05528e6c7d7d",
+      "name": "sekolah",
+      "path": "Tempat/sekolah.png",
+      "dictionaryId": "51d505d4-615e-53e6-b0cf-9d23b55ae2ef",
+      "sha256": "c758bf0268f4b17d9c0a1d0ae8933189751711d5cf151c0befd17f7f3f6d3533"
+    },
+    {
+      "id": "435defbc-6ac2-5942-a4a0-9f7bf7ed1d7a",
+      "name": "toilet",
+      "path": "Tempat/toilet.png",
+      "dictionaryId": "51d505d4-615e-53e6-b0cf-9d23b55ae2ef",
+      "sha256": "aa2423d0da52702b470931b35dbd94e4b4984aa86936ee30151c3df797272258"
+    },
+    {
+      "id": "fc96efd0-aaba-5d4e-9940-a6c8b93e5ff7",
+      "name": "belajar",
+      "path": "Kegiatan/belajar.png",
+      "dictionaryId": "a2292faf-d036-4133-aea8-25fa2044ae5b",
+      "sha256": "01131d097a7f06767a9dfd91c21a7255d2b5b3d9484cf4a39d6fc66299c10e5f"
+    },
+    {
+      "id": "53927982-108c-5c81-ab26-46ab17b3d9f8",
+      "name": "bermain",
+      "path": "Kegiatan/bermain.png",
+      "dictionaryId": "a2292faf-d036-4133-aea8-25fa2044ae5b",
+      "sha256": "9e0e24b9c27da55b33bcd0f37ea6728f818df309a56e5873d30d547eec9fca5a"
+    },
+    {
+      "id": "79460988-897c-5874-8d0e-67f8da9a602a",
+      "name": "melihat",
+      "path": "Kegiatan/melihat.jpeg",
+      "dictionaryId": "a2292faf-d036-4133-aea8-25fa2044ae5b",
+      "sha256": "346ed81236532b802d1975e23d43e3eafe720c47f89f997b1aaa6fc4665e0d99"
+    },
+    {
+      "id": "20644c38-d260-537e-84f8-a2827f05160c",
+      "name": "membaca",
+      "path": "Kegiatan/membaca.png",
+      "dictionaryId": "a2292faf-d036-4133-aea8-25fa2044ae5b",
+      "sha256": "679c6c3c0a7d246b94db2e6af01dbe8132fad17fa39cde08331d279d32484e91"
+    },
+    {
+      "id": "390735bd-2da8-5979-8bd0-d2348e647652",
+      "name": "mendengar",
+      "path": "Kegiatan/mendengar.jpeg",
+      "dictionaryId": "a2292faf-d036-4133-aea8-25fa2044ae5b",
+      "sha256": "4fc4f3ecb43f851fcb3f91889440f5399df6fb27bf8a0cc675a3745f8883656a"
+    },
+    {
+      "id": "cd876840-dc9c-521d-9f63-90e6be840f08",
+      "name": "menggambar",
+      "path": "Kegiatan/menggambar.png",
+      "dictionaryId": "a2292faf-d036-4133-aea8-25fa2044ae5b",
+      "sha256": "9109c8d8fc553bada0c903d790daa9b05d1dc20807e2e3ded2a14737eddd656c"
+    },
+    {
+      "id": "129a35e1-34c9-5201-bfc8-e20d8ea5fc70",
+      "name": "menghitung",
+      "path": "Kegiatan/menghitung.jpeg",
+      "dictionaryId": "a2292faf-d036-4133-aea8-25fa2044ae5b",
+      "sha256": "526e48473bbd26bfa74415cfa1399ef687ae6c63f5d9ca0a387326afc243685f"
+    },
+    {
+      "id": "d7820ff8-45f8-53fa-a1e6-2064dba7e7f3",
+      "name": "menulis",
+      "path": "Kegiatan/menulis.png",
+      "dictionaryId": "a2292faf-d036-4133-aea8-25fa2044ae5b",
+      "sha256": "d21e473d19491fa55241e612fbb41e1785b56b94a00ae91139e927c939f6e515"
+    },
+    {
+      "id": "29132150-b9c8-5d33-921c-9558238753ec",
+      "name": "botol",
+      "path": "Benda/botol.jpeg",
+      "dictionaryId": "84c467e7-4079-4172-9058-600b05afc818",
+      "sha256": "ab535b8c5ad2a5f6d1e52d2d64c5b86d8016a8d2754cec773dedb603ac5b61ba"
+    },
+    {
+      "id": "49f563a8-d2df-5d11-ab00-211a50fbd997",
+      "name": "buku",
+      "path": "Benda/buku.png",
+      "dictionaryId": "84c467e7-4079-4172-9058-600b05afc818",
+      "sha256": "0350a2b7965979f90ff23470dd587f8306e82c7c057283c85efa771fb015e800"
+    },
+    {
+      "id": "166d8631-3539-5035-9bbf-f4827f6fb2e3",
+      "name": "kertas",
+      "path": "Benda/kertas.jpeg",
+      "dictionaryId": "84c467e7-4079-4172-9058-600b05afc818",
+      "sha256": "99ec24325792229e0e41fddeda052dd55bcaa882e7119a1f907f3138488f6141"
+    },
+    {
+      "id": "301d9509-0580-5bbd-b246-592447d0a10f",
+      "name": "kursi",
+      "path": "Benda/kursi.png",
+      "dictionaryId": "84c467e7-4079-4172-9058-600b05afc818",
+      "sha256": "f33a97ea11132716417de9f222a54201de22d6779df4af1611c8a26ebbbd513b"
+    },
+    {
+      "id": "ee77328e-3124-5a94-8dd6-bc1c59c5b66d",
+      "name": "meja",
+      "path": "Benda/meja.png",
+      "dictionaryId": "84c467e7-4079-4172-9058-600b05afc818",
+      "sha256": "7156b4cb115d985dae7ba48d5a3ca07d83be2eb9a9dc07a97eff717530376223"
+    },
+    {
+      "id": "aba118ed-f1b0-5ada-b60a-a6686ced5e72",
+      "name": "penghapus",
+      "path": "Benda/penghapus.jpeg",
+      "dictionaryId": "84c467e7-4079-4172-9058-600b05afc818",
+      "sha256": "e422504727501fae070043e6dc08994dd6acea4fe73985ca6f3743e80eff7fad"
+    },
+    {
+      "id": "01a77002-2105-5008-90d2-3220ed42a95e",
+      "name": "pensil",
+      "path": "Benda/pensil.png",
+      "dictionaryId": "84c467e7-4079-4172-9058-600b05afc818",
+      "sha256": "9466833687f418bcfa23b871ea640816d6cb89f70d053b9725695adc283b24b5"
+    },
+    {
+      "id": "9f460f0b-edd2-5fbb-b7e5-aa089b3581be",
+      "name": "tas",
+      "path": "Benda/tas.png",
+      "dictionaryId": "84c467e7-4079-4172-9058-600b05afc818",
+      "sha256": "a77f0f58ef81e8834563426863c05599f963fffca6e2213adc0910259feb3bdf"
+    },
+    {
+      "id": "fa517f32-cf0a-5166-9b17-225aaea6734d",
+      "name": "atas",
+      "path": "Arah/atas.png",
+      "dictionaryId": "f67814d6-621b-58ec-8e90-b80b44e3d0d6",
+      "sha256": "6e590782ebf40fbf9a4242eaa6a273ffec88a51ca1db25c3ffe766afc1ba2eec"
+    },
+    {
+      "id": "00129be2-ebdd-5cde-a1a1-9bf08ad09a96",
+      "name": "bawah",
+      "path": "Arah/bawah.png",
+      "dictionaryId": "f67814d6-621b-58ec-8e90-b80b44e3d0d6",
+      "sha256": "caf622f780452858a1dbeeaa9fdc34ba8cf1c217e01b3bbfafbaeb3729af05bd"
+    },
+    {
+      "id": "20d2decc-5096-5966-9526-37378ad26ad7",
+      "name": "belakang",
+      "path": "Arah/belakang.png",
+      "dictionaryId": "f67814d6-621b-58ec-8e90-b80b44e3d0d6",
+      "sha256": "e409593b1bdfe9d14eaac87531f689c2d28cae9b615d2976f546b3c14e4e935c"
+    },
+    {
+      "id": "b8d6eb42-db14-5e9f-952b-4235746bb12d",
+      "name": "dalam",
+      "path": "Arah/dalam.png",
+      "dictionaryId": "f67814d6-621b-58ec-8e90-b80b44e3d0d6",
+      "sha256": "b5eb2305c193ea9965b7cd71b8dac03eafc6e3fa8693ce320c15973ee1e66f34"
+    },
+    {
+      "id": "27eaaab9-6d97-5ecb-ac52-421681509dd1",
+      "name": "depan",
+      "path": "Arah/depan.png",
+      "dictionaryId": "f67814d6-621b-58ec-8e90-b80b44e3d0d6",
+      "sha256": "1540e34f799ed2a4e3d289253c71676594fdc1786b96f9ce7b58435db8935e31"
+    },
+    {
+      "id": "ee772b34-5bfc-55c3-b9ae-89d9d401eb92",
+      "name": "kanan",
+      "path": "Arah/kanan.png",
+      "dictionaryId": "f67814d6-621b-58ec-8e90-b80b44e3d0d6",
+      "sha256": "af5dc4a26c774752769e2c51acc6e3ad9dfb2ddd8e3c983ccb874b4883a8048d"
+    },
+    {
+      "id": "a958c6c6-92bc-5e66-993c-4db023e2b833",
+      "name": "kiri",
+      "path": "Arah/kiri.png",
+      "dictionaryId": "f67814d6-621b-58ec-8e90-b80b44e3d0d6",
+      "sha256": "fe7b6d5e4f29cc22e6a486ab874e7f053ddd94cf256737ed56909074d4cfd1cc"
+    },
+    {
+      "id": "511d0a23-bea6-503f-905e-3ee6ff139524",
+      "name": "luar",
+      "path": "Arah/luar.png",
+      "dictionaryId": "f67814d6-621b-58ec-8e90-b80b44e3d0d6",
+      "sha256": "99be19fc55f521c07ff5fa036e890e52756bbd9ece08e5a45d7491629706da4d"
+    },
+    {
+      "id": "1d5e3671-49a1-5e5c-8b73-86b1528fab48",
+      "name": "banyak",
+      "path": "Perhitungan/banyak.png",
+      "dictionaryId": "fefe9552-005d-5fb4-995c-29e4bb8e0b26",
+      "sha256": "6ebdfe4875e98d5f5eae4c9e0cb547abf33a9c7526ae7f41a226fa0b575f2ee4"
+    },
+    {
+      "id": "c0f5b2af-889d-54b4-b765-ba0da8c1fc40",
+      "name": "berbeda",
+      "path": "Perhitungan/berbeda.png",
+      "dictionaryId": "fefe9552-005d-5fb4-995c-29e4bb8e0b26",
+      "sha256": "dce0352aa89712c6a09223a8ce7b39896770027f568b86e4e8a63bfe1baf57b3"
+    },
+    {
+      "id": "78217bd6-87b6-5c13-8eb3-5a4a6ae9a6d8",
+      "name": "besar",
+      "path": "Perhitungan/besar.png",
+      "dictionaryId": "fefe9552-005d-5fb4-995c-29e4bb8e0b26",
+      "sha256": "aac50bc89e8fa352b75f0e1758fd15b99d2d26b5de1e80b0f1c0cf42ee59b32c"
+    },
+    {
+      "id": "aaf1a7ae-e4ea-5a60-87d7-da369c8dac3d",
+      "name": "kecil",
+      "path": "Perhitungan/kecil.png",
+      "dictionaryId": "fefe9552-005d-5fb4-995c-29e4bb8e0b26",
+      "sha256": "2f8b7f1364f645a82377fa798754b99db6e125d89d0950e35f5ee8ad39b63125"
+    },
+    {
+      "id": "691a88e6-10c3-55df-9c09-eb02f4059ff0",
+      "name": "kosong",
+      "path": "Perhitungan/kosong.jpeg",
+      "dictionaryId": "fefe9552-005d-5fb4-995c-29e4bb8e0b26",
+      "sha256": "27f1466ae366766de196a0b85686411d7537377eb8bd302d83705d148639ffd4"
+    },
+    {
+      "id": "5bffdddd-3986-5e0a-aee6-142eb998e466",
+      "name": "kurang",
+      "path": "Perhitungan/kurang.png",
+      "dictionaryId": "fefe9552-005d-5fb4-995c-29e4bb8e0b26",
+      "sha256": "abc946cb1137a52e0e9969e064fb63bacd2d9683efecf6e7d535260a7a89d746"
+    },
+    {
+      "id": "4e261019-21eb-582a-ae55-5da1fd27419b",
+      "name": "lebih",
+      "path": "Perhitungan/lebih.png",
+      "dictionaryId": "fefe9552-005d-5fb4-995c-29e4bb8e0b26",
+      "sha256": "8c6642a2258df442ef4b9d2459e78b83cb25e8965c40ca7745e87098dfb8ae7d"
+    },
+    {
+      "id": "31a3d030-47dc-5f83-97b0-506ba7065291",
+      "name": "sama",
+      "path": "Perhitungan/sama.png",
+      "dictionaryId": "fefe9552-005d-5fb4-995c-29e4bb8e0b26",
+      "sha256": "490319c67de860faa423047b39be7831d1f8779df8de6fd5abc6d131bf168df8"
+    },
+    {
+      "id": "591bf1cc-1f9a-5d3f-8468-48893f76579b",
+      "name": "sedikit",
+      "path": "Perhitungan/sedikit.png",
+      "dictionaryId": "fefe9552-005d-5fb4-995c-29e4bb8e0b26",
+      "sha256": "be4a100c3d6346a4fb097d16354a88027e1a99192f2a38779f797cf254d43839"
+    },
+    {
+      "id": "67b2a06c-5a5e-5813-811f-562e6e1b6030",
+      "name": "delapan",
+      "path": "Angka/delapan.png",
+      "dictionaryId": "9af33050-08b8-5ad3-b901-113d25b5c12d",
+      "sha256": "ca13a482fd8f438d092b32395455066576cea453f33a5279981be284f437739b"
+    },
+    {
+      "id": "4b5476c1-2d83-59cc-ae4c-8da07e0070ba",
+      "name": "dua",
+      "path": "Angka/dua.png",
+      "dictionaryId": "9af33050-08b8-5ad3-b901-113d25b5c12d",
+      "sha256": "d6a5e45ff9ed9908428a032f2e80ff08d876db614be5d2264ebf6b92752d0900"
+    },
+    {
+      "id": "1bae09ed-7c07-596b-80c4-3f537a5dcdf7",
+      "name": "empat",
+      "path": "Angka/empat.png",
+      "dictionaryId": "9af33050-08b8-5ad3-b901-113d25b5c12d",
+      "sha256": "2fc4fb5945f160707716c615d850a734fa507082d65e77eb836919a5ab881f00"
+    },
+    {
+      "id": "7c96a455-38a6-5f16-985b-acdbe3ccd61d",
+      "name": "enam",
+      "path": "Angka/enam.png",
+      "dictionaryId": "9af33050-08b8-5ad3-b901-113d25b5c12d",
+      "sha256": "9e1b6167c1f713ac1690433e6035b970798236ddc3175dbfa6c972583fbd7811"
+    },
+    {
+      "id": "046dda4a-97dd-5118-a913-403b7f193d72",
+      "name": "lima",
+      "path": "Angka/lima.png",
+      "dictionaryId": "9af33050-08b8-5ad3-b901-113d25b5c12d",
+      "sha256": "8443476aae959547d4e19137d4fe32e2a50624c66d0864cbd9efea8afe0f5274"
+    },
+    {
+      "id": "5609e046-0d7c-53fe-bf82-d57519ee95a4",
+      "name": "nol",
+      "path": "Angka/nol.png",
+      "dictionaryId": "9af33050-08b8-5ad3-b901-113d25b5c12d",
+      "sha256": "b407a9bc893af9f09d4ada9b54ffe23e07da130c31b42608f79fe4904679d4fb"
+    },
+    {
+      "id": "d229928c-3539-5f3e-9483-47de0f964c5a",
+      "name": "satu",
+      "path": "Angka/satu.png",
+      "dictionaryId": "9af33050-08b8-5ad3-b901-113d25b5c12d",
+      "sha256": "21e5a6b592f8dc2f07bbb40f0258ddc4385fdb227a783c683240bcedd4e688d6"
+    },
+    {
+      "id": "6693bdff-c7ab-5516-a0c1-310d3694b804",
+      "name": "sembilan",
+      "path": "Angka/sembilan.png",
+      "dictionaryId": "9af33050-08b8-5ad3-b901-113d25b5c12d",
+      "sha256": "793aa6c9a7587f086669524f339e6df7ed8ec356348d1ea8bd4a4544a1ae1882"
+    },
+    {
+      "id": "50d2a658-e92f-5f51-9cfc-27f97791616e",
+      "name": "tiga",
+      "path": "Angka/tiga.png",
+      "dictionaryId": "9af33050-08b8-5ad3-b901-113d25b5c12d",
+      "sha256": "1c76d0b8dee0f528711bf583c3503aa11d0011918c5af1351357cddfee671408"
+    },
+    {
+      "id": "207c7fe6-4b85-5293-a2f8-1e2210a612c7",
+      "name": "tujuh",
+      "path": "Angka/tujuh.png",
+      "dictionaryId": "9af33050-08b8-5ad3-b901-113d25b5c12d",
+      "sha256": "242e13759343b2c9d26a163dd2e19437c446ffed5fd63643d6d31d419dd77b64"
+    }
+  ]
+}

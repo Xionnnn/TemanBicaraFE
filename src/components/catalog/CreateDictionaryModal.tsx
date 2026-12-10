@@ -38,7 +38,7 @@ export function CreateDictionaryModal({ pickImage, onSave, onClose }:
     <Message>{save.error || image.error}</Message>
     {save.busy && <Text accessibilityLiveRegion="polite" style={editorStyles.note}>Menyimpan kamus…</Text>}
     <DialogActions onCancel={close} onConfirm={submit} busy={save.busy}
-      disabled={image.busy || !name.trim() || !image.picked || !/^#[\da-f]{6}$/i.test(color.trim())}
+      disabled={image.busy}
       confirmLabel="Simpan kamus baru" />
   </AppDialog>;
 }

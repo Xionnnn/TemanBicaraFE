@@ -1,6 +1,6 @@
 import { ApiError, apiRequest } from '../auth/api';
 
-export type ClassSummary = { id: number; className: string; studentCount: number };
+export type ClassSummary = { id: number; className: string; studentCount: number; createdAt: string };
 export type ClassStudent = { id: string; username: string; joinedAt: string };
 export type ClassJoinCode = { classId: number; code: string; expiresAt: string; serverTime: string };
 export type WordFrequency = { word: string; frequency: number };
@@ -21,7 +21,8 @@ function isId(value: unknown): value is number {
 }
 function isClass(value: unknown): value is ClassSummary {
   return isObject(value) && isId(value.id) && isText(value.className)
-    && typeof value.studentCount === 'number' && Number.isSafeInteger(value.studentCount) && value.studentCount >= 0;
+    && typeof value.studentCount === 'number' && Number.isSafeInteger(value.studentCount) && value.studentCount >= 0
+    && isUtcTimestamp(value.createdAt);
 }
 function isStudent(value: unknown): value is ClassStudent {
   return isObject(value) && isText(value.id)

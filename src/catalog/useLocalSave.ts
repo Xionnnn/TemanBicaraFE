@@ -14,6 +14,8 @@ export function useLocalSave() {
     catch (failure) {
       if (mounted.current) setError(failure instanceof CatalogError && failure.code === 'duplicate_word'
         ? 'Kata ini sudah digunakan oleh gambar lain pada salah satu kamus.'
+        : failure instanceof CatalogError && failure.code === 'protected_dictionary'
+          ? 'Kamus asset default dilindungi. Kelola kata melalui kamus kategori atau kamus buatan Anda.'
         : failure instanceof CatalogError && failure.code === 'missing_image'
           ? 'Pilih gambar terlebih dahulu.' : 'Perubahan belum dapat disimpan. Coba lagi.');
     } finally { working.current = false; if (mounted.current) setBusy(false); }

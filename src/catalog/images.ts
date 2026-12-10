@@ -1,12 +1,8 @@
 import type { ImageSourcePropType } from 'react-native';
-import type { CatalogAsset } from './types';
+import type { CatalogAsset, CatalogDictionary } from './types';
+import { BUILTIN_IMAGES } from './builtinImages';
 
-// Builtin images will live here and ship inside the app bundle (shared, offline).
-// Metro needs static require() calls, so each file must be listed in BUILTIN_IMAGES.
 export const BUILTIN_IMAGE_DIRECTORY = 'assets/pecs';
-
-// No builtin image files exist yet.
-const BUILTIN_IMAGES: Record<string, ImageSourcePropType> = {};
 
 // Custom images are copied into document/profiles/<account-uuid>/custom-images/.
 // assets.path stores "custom-images/<file>", relative to the profile directory.
@@ -16,4 +12,8 @@ export function resolveAssetImage(asset: CatalogAsset): ImageSourcePropType | un
   if (asset.imageUri) return { uri: asset.imageUri };
   if (asset.sourceType === 'builtin') return BUILTIN_IMAGES[asset.path];
   return asset.imageUri ? { uri: asset.imageUri } : undefined;
+}
+
+export function resolveDictionaryImage(dictionary: Pick<CatalogDictionary, 'imageUri' | 'imagePath'>): ImageSourcePropType | undefined {
+  return dictionary.imageUri ? { uri: dictionary.imageUri } : dictionary.imagePath ? BUILTIN_IMAGES[dictionary.imagePath] : undefined;
 }

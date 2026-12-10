@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { ArrowIcon, PecsPlaceholder } from './PecsIcons';
 import type { PecsCategory } from './types';
+import { resolveDictionaryImage } from '../../catalog/images';
 
 type CategoryBarProps = {
   categories: PecsCategory[];
@@ -127,6 +128,7 @@ export function CategoryBar({
       >
         {categories.map((cat) => {
           const isSelected = cat.id === selectedCategoryId;
+          const image = resolveDictionaryImage(cat);
           return (
             <View key={cat.id}>
               <Pressable
@@ -143,7 +145,7 @@ export function CategoryBar({
                   pressed && styles.pressed,
                 ]}
               >
-                {cat.imageUri ? <Image source={{ uri: cat.imageUri }} resizeMode="contain" resizeMethod="resize"
+                {image ? <Image source={image} resizeMode="contain" resizeMethod="resize"
                   accessible={false} style={{ width: placeholderSize, height: placeholderSize, backgroundColor: cat.color }} /> : <PecsPlaceholder
                   size={placeholderSize}
                   lineColor={isSelected ? '#111827' : '#6B7280'}

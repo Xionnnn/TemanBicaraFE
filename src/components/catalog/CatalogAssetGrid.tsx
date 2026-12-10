@@ -10,7 +10,7 @@ import { PencilButton } from './CatalogControls';
 
 type Props = {
   assets: CatalogAsset[];
-  onCreate: () => void;
+  onCreate?: () => void;
   onEdit: (asset: CatalogAsset) => void;
 };
 type GridEntry = CatalogAsset | { id: string; name: string; kind: 'create' };
@@ -19,9 +19,10 @@ export function CatalogAssetGrid({ assets, onCreate, onEdit }: Props) {
   const [requestedPage, setRequestedPage] = useState(0);
   const { width } = useWindowDimensions();
   const slots = width >= 600 ? 8 : 4;
-  const { items, page, totalPages } = useMemo(() => pageWithFixedSlots(assets, requestedPage, slots, 1),
-    [assets, requestedPage, slots]);
-  const entries = useMemo<GridEntry[]>(() => [{ id: 'create-word', name: 'Tambah kata', kind: 'create' }, ...items], [items]);
+  const { items, page, totalPages } = useMemo(() => pageWithFixedSlots(assets, requestedPage, slots, onCreate ? 1 : 0),
+    [assets, requestedPage, slots, onCreate]);
+  const entries = useMemo<GridEntry[]>(() => onCreate
+    ? [{ id: 'create-word', name: 'Tambah kata', kind: 'create' }, ...items] : items, [items, onCreate]);
 
   return <PecsCardGrid cards={entries} largeNavigation
     previousLabel="Halaman gambar sebelumnya" nextLabel="Halaman gambar berikutnya" listLabel="Daftar gambar dalam kamus"

@@ -1,4 +1,5 @@
 export type HsvColor = { h: number; s: number; v: number };
+export type RgbColor = [number, number, number];
 
 export const clampUnit = (value: number) => Math.max(0, Math.min(1, value));
 
@@ -24,10 +25,31 @@ export function hsvToHex({ h, s, v }: HsvColor): string {
   return '#' + channels.map(channel => Math.round((channel + base) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 
-export function hueSaturationAt(x: number, y: number, width: number, height: number) {
-  return { h: clampUnit(x / width) * 360, s: clampUnit(y / height) };
+export function hexToRgb(value: string): RgbColor | null {
+  const hex = value.trim();
+  if (!/^#[\da-f]{6}$/i.test(hex)) return null;
+  return [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16)) as RgbColor;
 }
 
-export function brightnessAt(x: number, width: number) {
+export function rgbToHex(channels: RgbColor) {
+  return '#' + channels.map(value => Math.round(Math.max(0, Math.min(255, value)))
+    .toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+export function hueAt(x: number, y: number) {
+  return (Math.atan2(-y, x) * 180 / Math.PI + 360) % 360;
+}
+
+export function saturationValueAt(x: number, y: number, radius: number) {
+  return { s: clampUnit((1 + x / radius + y / radius) / 2),
+    v: clampUnit((1 + x / radius - y / radius) / 2) };
+}
+
+export function saturationValuePoint(s: number, v: number, radius: number) {
+  return { x: (clampUnit(s) + clampUnit(v) - 1) * radius,
+    y: (clampUnit(s) - clampUnit(v)) * radius };
+}
+
+export function sliderPositionAt(x: number, width: number) {
   return clampUnit((x - 12) / (width - 24));
 }

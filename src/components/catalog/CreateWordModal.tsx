@@ -7,8 +7,9 @@ import { AccountChangedError } from '../../auth/session';
 import { CatalogError, dictionaryNamesByAsset, findWordInDictionary, findWordSuggestions,
   wordKey } from '../../catalog/catalogStore';
 import type { Catalog, CatalogAsset, CatalogDictionary, PickedImage, WordRequest } from '../../catalog/types';
-import { EMPTY_WORD_FORM, hasPicture, isImageLocked, previewUri as formPreviewUri, wordFormReducer,
+import { EMPTY_WORD_FORM, hasPicture, isImageLocked, wordFormReducer,
   wordRequest } from '../../catalog/wordForm';
+import { resolveAssetImage } from '../../catalog/images';
 import { Action, Message, styles as formStyles } from '../AuthForm';
 import { PecsPlaceholder } from '../pecs/PecsIcons';
 
@@ -62,7 +63,7 @@ export function CreateWordModal({ catalog, dictionary, pickImage, onSave, onClos
   const exactSaved = reused ? undefined
     : suggestions.find((asset) => wordKey(asset.name) === wordKey(trimmed));
   const kamusNames = suggestions.length > 0 ? dictionaryNamesByAsset(catalog) : null;
-  const previewUri = formPreviewUri(form);
+  const previewSource = reused ? resolveAssetImage(reused) : image ? { uri: image.uri } : undefined;
   const imageLocked = isImageLocked(form);
   const hasImage = hasPicture(form);
   const canSave = busy === 'idle' && trimmed !== '' && !duplicate && hasImage;
@@ -153,8 +154,8 @@ export function CreateWordModal({ catalog, dictionary, pickImage, onSave, onClos
                   style={({ pressed }) => [styles.imageBox, imageLocked && styles.imageLocked,
                     pressed && formStyles.pressed]}
                 >
-                  {previewUri ? (
-                    <Image source={{ uri: previewUri }} resizeMode="contain" resizeMethod="resize"
+                  {previewSource ? (
+                    <Image source={previewSource} resizeMode="contain" resizeMethod="resize"
                       accessible={false} style={styles.preview} />
                   ) : (
                     <PecsPlaceholder size={76} lineColor="#4B5563" backgroundColor="#E5E7EB" />
@@ -215,6 +216,7 @@ export function CreateWordModal({ catalog, dictionary, pickImage, onSave, onClos
                     {suggestions.map((asset) => {
                       const kamus = kamusNames?.get(asset.id) ?? [];
                       const membership = kamus.length > 0 ? `Di kamus ${kamus.join(', ')}` : 'Belum ada di kamus';
+                      const source = resolveAssetImage(asset);
                       return (
                         <Pressable
                           key={asset.id}
@@ -224,8 +226,8 @@ export function CreateWordModal({ catalog, dictionary, pickImage, onSave, onClos
                           onPress={() => chooseSavedWord(asset)}
                           style={({ pressed }) => [styles.row, pressed && formStyles.pressed]}
                         >
-                          {asset.imageUri ? (
-                            <Image source={{ uri: asset.imageUri }} resizeMode="cover" resizeMethod="resize"
+                          {source ? (
+                            <Image source={source} resizeMode="contain" resizeMethod="resize"
                               accessible={false} style={styles.thumb} />
                           ) : (
                             <PecsPlaceholder size={40} lineColor="#4B5563" backgroundColor="#E5E7EB" />

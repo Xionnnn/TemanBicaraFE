@@ -1,5 +1,31 @@
 # Authentication implementation
 
+## Active-session offline access, December 10, 2026
+
+The confirmed flow keeps the same account active until explicit Logout. After
+successful online Login, startup restores that account from SecureStore and opens
+its UUID-scoped local database without requiring an API call. While offline, an
+active session skips Login and goes to Home; local catalog, composition, installed
+offline TTS voices and local history remain available. Force stop/restart is not Logout.
+
+Login's redirect now also permits local continuation while offline if server
+access was previously marked blocked. This navigation does not unblock server
+authorization: `withCredential` still rejects a blocked credential. When connected,
+the blocked state still leaves Login available for online reauthentication.
+Network/server failure does not clear the local account or substitute another UUID.
+
+Logout clears the active identity and retains the existing pending revocation
+handling. A subsequent Login requires the API, even for an account previously
+used on the device. No offline password verifier, local password authentication,
+new dependency, storage migration or backend change is added. Connectivity recovery
+retains the existing validation and action-driven sync rules; simply restoring
+the account does not upload its queue.
+
+Twenty focused lifecycle/Login component tests, TypeScript and Expo lint passed.
+Device checks still need to verify real SecureStore restoration, startup without
+Metro, force stop and local data availability on Android. The blackbox checklist's
+existing session-restoration and Logout cases describe this confirmed boundary.
+
 December 1, 2026 Activity Diagram alignment supersedes the registration flow in
 the dated snapshot below. Registration now returns `201 { credential, account }`
 without sending an email or marking the email as verified. The frontend holds

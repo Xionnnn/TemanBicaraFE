@@ -8,6 +8,39 @@ limiter, sync trigger change or schema migration is included. Process terminatio
 still clears cooldowns while pending operations remain durable. Targeted regression
 tests cover background cancellation and A/B/A account isolation.
 
+December 10, 2026 color picker reference update: dictionary creation/editing now
+uses a hue ring, a saturation/value diamond, and three RGB sliders with byte values,
+step buttons and accessibility adjustment actions. The existing HEX field and six
+suggested colors are unchanged. Colors remain opaque six-digit RGB; no alpha or
+storage migration is introduced. Android PanResponder locking is retained, and
+each drag keeps its initial control until release/cancellation. Ten color-math
+tests, TypeScript, Expo lint and Android export passed. Component previews with
+DOM adapters checked phone/tablet widths; native touch and rendering still need
+device verification. Blackbox expectations were updated without changing markers
+or recorded results.
+
+December 10, 2026 active-session offline access: the user confirmed local access
+uses the same stored session until Logout. Startup restoration already opened
+the authenticated UUID's local data without an API call. Login now redirects an
+active session to Home while disconnected even if online access was previously
+blocked; that server block itself remains enforced. Logout still clears active
+identity, and new Login still requires online authentication. No offline password
+verification, dependency, migration, backend or synchronization trigger change is
+included. Four new route/lifecycle tests plus the 16 existing session tests passed,
+as did TypeScript and Expo lint. Native startup/persistence remains a device check.
+
+December 10, 2026 saved-word picture preview: CreateWordModal now uses the shared
+asset image resolver for saved-word thumbnails and the selected-word preview.
+Bundled builtin images, account-local custom files and personalized builtin pictures
+can display without requiring an imageUri for a bundled resource. Thumbnails use
+contain to preserve the complete picture. Selection still locks the image and
+confirmation reuses the original asset ID; editing the label clears that selection.
+All 19 focused catalog/preview tests, TypeScript, Expo lint and Android export passed.
+Three new component tests cover all 98 builtin references, custom/missing pictures,
+selection/switching, confirmation identity and gallery draft retention. Native
+Android visual rendering remains a device check; no storage/API/dependency change
+was introduced.
+
 December 10, 2026 voice settings visibility: the catalog hides the voice settings
 button and panel behind SHOW_SPEECH_SETTINGS=false while preserving their code.
 Automatic-only mode uses the first runtime Indonesian entry and ignores existing
@@ -39,6 +72,23 @@ updates to 12 existing packages. Their versions were not upgraded by this work,
 and expo-speech was not listed as mismatched. Native voice quality, startup delay,
 offline synthesis and lifecycle behavior on a phone remain manual acceptance checks.
 See [TTS setup and verification](TTS.md).
+
+December 10, 2026 builtin PECS integration: all 98 supplied images are bundled with
+13 numbered-prefix-free categories and an additional `asset default` dictionary.
+The aggregate shares the same builtin IDs, cannot be deleted and offers no custom
+word insertion. Category covers use the first supplied image, with existing custom
+covers taking precedence. Account-scoped, versioned content initialization preserves
+custom data/order/history/outbox, skips same-word category collisions and does not
+recreate categories deleted after integration. Builtins retain edit/reset behavior
+and deletion protection. Existing metadata stores content/protection markers; no
+SQLite schema/version, dependency or BE code change is included. A manual Cold UUID
+metadata seed is generated but has not been applied to any database.
+Verification: all 155 FE desktop tests, TypeScript, Expo lint and Android export
+passed; export contains the 98 pictures. Browser previews using native adapters
+verified phone/tablet landscape images, aggregate paging through the final two
+cards, no aggregate Delete/Add Word action and ordinary-category deletion controls.
+These previews do not verify Android touch, native persistence or standalone offline
+startup. See [builtin assets](BuiltinAssets.md).
 
 December 4, 2026 dictionary colors: the shared create/edit color field now opens
 an SVG rectangular hue/saturation field with brightness controls, a selected-color preview,

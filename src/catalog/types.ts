@@ -6,6 +6,7 @@ export type CatalogDictionary = {
   displayOrder: number;
   imageUri?: string;
   imagePath?: string;
+  isProtected?: boolean;
 };
 
 export type CatalogAsset = {
