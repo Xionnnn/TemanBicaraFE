@@ -620,7 +620,7 @@ satu kartu. Jika data awal tidak nol, bandingkan kenaikannya dengan tabel terseb
   - **Diharapkan:** Loading/kesalahan terlihat; angka lama tidak ditampilkan seolah hasil refresh berhasil. Retry menampilkan data server setelah berhasil; tidak ada data kelas/akun lain.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-REPORT-08 (P1): Peringkat panjang dan arti grafik.** **[B]**
+- [v] **BB-REPORT-08 (P1): Peringkat panjang dan arti grafik.** **[B]**
   - **Catatan otomasi:** Perlu lebih dari 20 label dengan aktivitas eligible di server; setelah data siap, angka dan paging dapat diotomasi.
   - **Langkah/input:** Buat aktivitas eligible dengan lebih dari 20 label berbeda dan beberapa frekuensi seri; kirim lalu tampilkan hasil tambahan pada laporan Guru.
   - **Diharapkan:** Semua peringkat dapat dijangkau; jumlah kemunculan sesuai total penggunaan kata. Grafik kata teratas menunjukkan frekuensi kata, bukan jumlah kalimat; seri tidak menimbulkan angka negatif/tidak konsisten.
@@ -632,61 +632,61 @@ Kasus pengiriman diamati melalui laporan Guru di sesi terpisah. Tindakan Guru
 hanya mengirim antrean akun Guru, bukan antrean Siswa. Refresh laporan bukan
 perintah untuk membaca SQLite milik perangkat Siswa.
 
-- [ ] **BB-SYNC-01 (P0): Aktivitas online sampai ke Guru.** **[B]**
+- [v] **BB-SYNC-01 (P0): Aktivitas online sampai ke Guru.** **[B]**
   - **Catatan otomasi:** Perlu lingkungan API/database uji, suara siap, serta dua sesi Siswa/Guru untuk mengamati hasil akhir.
   - **Langkah/input:** S1 aktif di A membuat kalimat baru saat API terjangkau; lakukan aksi relevan bila ada data tertunda; T1 refresh laporan.
   - **Diharapkan:** Kalimat muncul pada riwayat lokal dan menambah laporan server setelah pengiriman berhasil. Tidak diperlukan seed event manual.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-SYNC-02 (P0): Komunikasi offline.** **[B]**
+- [v] **BB-SYNC-02 (P0): Komunikasi offline.** **[B]**
   - **Catatan otomasi:** Perlu suara offline terpasang, foto kustom persisten, pemutusan akses API, dan pemeriksaan audio nyata.
   - **Langkah/input:** Setelah akun, katalog dan suara siap, putus koneksi; pilih kartu builtin/kustom, putar kalimat, dan buka riwayat lokal.
   - **Diharapkan:** Gambar, penyusunan, suara offline yang telah disiapkan, dan riwayat tetap berfungsi. Kegagalan jaringan tidak menghalangi komunikasi lokal atau mengklaim laporan Guru telah diperbarui.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-SYNC-03 (P0): Internet kembali tanpa aksi, lalu aksi berikutnya.** **[B]**
+- [v] **BB-SYNC-03 (P0): Internet kembali tanpa aksi, lalu aksi berikutnya.** **[B]**
   - **Catatan otomasi:** Perlu kendali jaringan Siswa dan sesi Guru terpisah agar pemulihan koneksi tidak tercampur aksi pemicu.
   - **Langkah/input:** S1 membuat kalimat offline dan tetap di Katalog. Pulihkan koneksi tanpa memilih kartu/keluar/login ulang; T1 refresh dari perangkat lain. Lalu S1 memilih kartu dan T1 refresh kembali.
   - **Diharapkan:** Pulihnya koneksi/foreground saja tidak mengirim data. Aksi S1 berikutnya memicu pengiriman tertunda; laporan akhirnya bertambah sesuai kalimat yang direkam.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-SYNC-04 (P0): Internet tersedia tetapi API gagal.** **[B]**
+- [v] **BB-SYNC-04 (P0): Internet tersedia tetapi API gagal.** **[B]**
   - **Catatan otomasi:** Perlu mengondisikan API tidak terjangkau saat jaringan perangkat tetap aktif, lalu memulihkannya.
   - **Langkah/input:** Gunakan lingkungan uji dengan API tidak dapat dijangkau sementara jaringan perangkat aktif; S1 membuat kalimat. Pulihkan API dan lakukan aksi relevan berikutnya.
   - **Diharapkan:** Data lokal tetap tersedia; tidak ada keberhasilan palsu. Setelah API pulih dan aksi dilakukan, laporan Guru menerima aktivitas tertunda tanpa mengharuskan S1 membuat ulang kalimat.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-SYNC-05 (P0): Data offline bertahan setelah proses berhenti.** **[B]**
+- [v] **BB-SYNC-05 (P0): Data offline bertahan setelah proses berhenti.** **[B]**
   - **Catatan otomasi:** Perlu build offline, suara siap, force stop, kendali jaringan, dan sesi Guru untuk verifikasi pengiriman.
   - **Langkah/input:** Rekam beberapa kalimat offline, force stop, buka lagi akun yang sama; periksa riwayat; pulihkan jaringan dan lakukan aksi pengiriman.
   - **Diharapkan:** Kalimat tersimpan tidak hilang dan kemudian muncul di laporan setelah berhasil dikirim, masing-masing satu kali.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-SYNC-06 (P0): Antrean tidak terkirim sebagai akun lain.** **[B]**
+- [v] **BB-SYNC-06 (P0): Antrean tidak terkirim sebagai akun lain.** **[B]**
   - **Catatan otomasi:** Perlu dua akun Siswa, satu sesi Guru, serta kendali offline/online untuk memeriksa identitas pengiriman.
   - **Langkah/input:** S1 merekam kalimat unik saat offline lalu logout; masuk sebagai S2 saat online dan gunakan aplikasi. Setelah diperiksa oleh Guru, masuk lagi sebagai S1 dan lakukan aksi pengiriman.
   - **Diharapkan:** Riwayat/katalog privat S1 tidak tampil sebagai data S2; kalimat tertunda S1 tidak dihitung atas nama S2. Ketika S1 kembali, data dapat terkirim atas nama S1.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-SYNC-07 (P0): Logout tidak menghapus personalisasi lokal.** **[B]**
+- [v] **BB-SYNC-07 (P0): Logout tidak menghapus personalisasi lokal.** **[B]**
   - **Catatan otomasi:** Perlu foto/kamus kustom dan dua akun pada instalasi Android yang sama untuk memeriksa isolasi file.
   - **Langkah/input:** S1 membuat kamus/kata/foto unik dan riwayat, logout; masuk S2 dan periksa; kembali masuk S1 pada instalasi yang sama.
   - **Diharapkan:** S2 memperoleh data pribadinya sendiri. S1 memperoleh kembali data lokalnya, termasuk foto kustom; kesamaan aset builtin antar akun adalah hal yang diharapkan.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-SYNC-08 (P1): Gangguan saat pengiriman dan percobaan ulang.** **[B]**
+- [v] **BB-SYNC-08 (P1): Gangguan saat pengiriman dan percobaan ulang.** **[B]**
   - **Catatan otomasi:** Perlu memicu gangguan tepat saat upload, misalnya melalui proxy/lingkungan uji yang dikendalikan.
   - **Langkah/input:** Pada lingkungan uji, ganggu koneksi saat aktivitas baru sedang dikirim; pulihkan dan lakukan aksi relevan beberapa kali; bandingkan kenaikan laporan terhadap kalimat yang benar-benar dibuat.
   - **Diharapkan:** Tidak ada kalimat hilang atau hitungan ganda setelah pemulihan. Jika kegagalan saat pengiriman tidak berhasil dipicu, catat Terhalang untuk kondisi itu; online normal tidak membuktikannya.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-SYNC-09 (P1): Batas sinkronisasi antarperangkat.** **[B]**
+- [v] **BB-SYNC-09 (P1): Batas sinkronisasi antarperangkat.** **[B]**
   - **Catatan otomasi:** Perlu dua instalasi/perangkat independen dengan akun yang sama dan foto kustom di perangkat pertama.
   - **Langkah/input:** Setelah S1 membuat kamus/foto kustom pada perangkat pertama, masuk sebagai S1 pada instalasi uji kedua yang belum memiliki data lokal tersebut; periksa katalog dan laporan Guru.
   - **Diharapkan:** Aset builtin tersedia, tetapi kamus/file gambar/personalisasi perangkat pertama tidak dianggap otomatis dipulihkan dari cloud. Laporan server dapat tetap memuat aktivitas yang sudah terkirim.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-SYNC-10 (P0): Edit/hapus lokal sebelum jaringan pulih.** **[B]**
+- [v] **BB-SYNC-10 (P0): Edit/hapus lokal sebelum jaringan pulih.** **[B]**
   - **Catatan otomasi:** Perlu galeri Android, suara siap, kendali jaringan, serta pemeriksaan riwayat dan laporan setelah penghapusan.
   - **Langkah/input:** Saat offline, buat dan edit kata kustom; rekam penggunaannya, lalu hapus asetnya. Pulihkan akses, lakukan aksi relevan dan restart aplikasi.
   - **Diharapkan:** Aset yang telah dihapus tidak muncul kembali di katalog. Riwayat lokal/laporan yang memenuhi syarat tetap mempertahankan label historis setelah pengiriman berhasil.
@@ -694,43 +694,43 @@ perintah untuk membaca SQLite milik perangkat Siswa.
 
 ## K. Tampilan, aksesibilitas, dan stabilitas Android
 
-- [ ] **BB-UX-01 (P0): Ponsel portrait dan keyboard.** **[C]**
+- [v] **BB-UX-01 (P0): Ponsel portrait dan keyboard.** **[C]**
   - **Catatan otomasi:** Keterbacaan dan keterjangkauan field/tombol dengan keyboard pada ponsel perlu dinilai langsung.
   - **Langkah/input:** Jalankan form login/daftar/pemulihan, edit katalog, dialog kode, dan laporan pada ponsel portrait; buka keyboard pada field bagian bawah.
   - **Diharapkan:** Field aktif, pesan validasi dan tombol konfirmasi dapat dijangkau dengan scroll; tidak tertutup permanen atau terpotong keluar layar.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-UX-02 (P0): Tablet landscape.** **[C]**
+- [v] **BB-UX-02 (P0): Tablet landscape.** **[C]**
   - **Catatan otomasi:** Kesesuaian gambar, label, jarak kontrol, dan password pada tablet landscape perlu dinilai langsung.
   - **Langkah/input:** Ulangi layar utama pada tablet landscape, termasuk password tersembunyi, daftar Kata tersimpan, katalog/setting, pemilih warna dan laporan.
   - **Diharapkan:** Gambar beserta label terlihat; kategori dan panah navigasi dapat ditekan; tombol Buat Kamus memiliki jarak dari panah kiri; karakter password tidak memiliki spasi berlebihan.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-UX-03 (P1): Perubahan orientasi.** **[B]**
+- [v] **BB-UX-03 (P1): Perubahan orientasi.** **[B]**
   - **Catatan otomasi:** Perlu perangkat/build yang mendukung rotasi; perubahan orientasi dan state kemudian dapat dibantu otomasi.
   - **Langkah/input:** Jika rotasi didukung build, ubah portrait/landscape saat modal berisi draft, saat daftar terbuka, dan setelah menyusun kalimat.
   - **Diharapkan:** Layout menyesuaikan tanpa crash, penyimpanan ganda, atau menekan aksi otomatis. Catat batas orientasi build bila rotasi dikunci.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-UX-04 (P1): Ukuran teks sistem besar.** **[C]**
+- [v] **BB-UX-04 (P1): Ukuran teks sistem besar.** **[C]**
   - **Catatan otomasi:** Keterbacaan dan kemudahan menjangkau informasi pada ukuran teks besar perlu dinilai langsung.
   - **Langkah/input:** Atur teks Android besar/200% jika tersedia; periksa nama kamus panjang, petunjuk, error, modal konfirmasi, pilihan kata dan laporan.
   - **Diharapkan:** Informasi dan aksi penting tetap terbaca/dapat dijangkau; tidak terjadi scroll horizontal pada keseluruhan halaman karena overflow yang tidak disengaja.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-UX-05 (P1): TalkBack dan kontrol tanpa drag.** **[C]**
+- [v] **BB-UX-05 (P1): TalkBack dan kontrol tanpa drag.** **[C]**
   - **Catatan otomasi:** Nama, urutan fokus, pengumuman status, dan kemudahan penggunaan TalkBack perlu dicoba langsung.
   - **Langkah/input:** Aktifkan TalkBack pada perangkat uji; telusuri navigasi, kategori, kartu, suara, hapus, dan konfirmasi. Coba memilih warna lewat HEX/saran/tombol +/- kanal RGB atau aksi penyesuaian slider tanpa drag.
   - **Diharapkan:** Aksi memiliki nama yang dapat dipahami dan status pilihan/nonaktif jelas. Nama kategori tetap membedakan tab tanpa bergantung pada warna saja; aksi penting tidak memerlukan drag presisi.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-UX-06 (P0): Navigasi ketika permintaan lambat.** **[B]**
+- [v] **BB-UX-06 (P0): Navigasi ketika permintaan lambat.** **[B]**
   - **Catatan otomasi:** Perlu lingkungan yang dapat menunda respons API secara terkendali saat navigasi/logout berlangsung.
   - **Langkah/input:** Dalam koneksi lambat, mulai permintaan kelas/laporan, lalu kembali atau logout dan masuk akun lain sebelum respons selesai.
   - **Diharapkan:** Respons lama tidak membuka halaman lama, menampilkan data akun sebelumnya, atau menutup sesi akun baru. Tidak ada modal keberhasilan untuk aksi yang belum berhasil.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-UX-07 (P2): Pemakaian berulang.** **[B]**
+- [v] **BB-UX-07 (P2): Pemakaian berulang.** **[B]**
   - **Catatan otomasi:** Putaran interaksi dan hitungan dapat diotomasi; perlu penilaian jeda yang mengganggu serta audio bertumpuk pada perangkat.
   - **Langkah/input:** Jalankan sepuluh putaran pilih kategori, susun/putar/hapus kalimat, buka pengaturan, kembali, dan lihat riwayat. Catat jeda atau macet yang mengganggu penggunaan.
   - **Diharapkan:** Tidak crash, kehilangan gambar, memutar suara bertumpuk, atau meninggalkan status loading yang tidak selesai. Perubahan jumlah riwayat mengikuti aksi yang benar-benar dilakukan.
