@@ -1,5 +1,15 @@
 # Implementation Status
 
+December 10, 2026 active-session offline access: the user confirmed local access
+uses the same stored session until Logout. Startup restoration already opened
+the authenticated UUID's local data without an API call. Login now redirects an
+active session to Home while disconnected even if online access was previously
+blocked; that server block itself remains enforced. Logout still clears active
+identity, and new Login still requires online authentication. No offline password
+verification, dependency, migration, backend or synchronization trigger change is
+included. Four new route/lifecycle tests plus the 16 existing session tests passed,
+as did TypeScript and Expo lint. Native startup/persistence remains a device check.
+
 December 10, 2026 saved-word picture preview: CreateWordModal now uses the shared
 asset image resolver for saved-word thumbnails and the selected-word preview.
 Bundled builtin images, account-local custom files and personalized builtin pictures
