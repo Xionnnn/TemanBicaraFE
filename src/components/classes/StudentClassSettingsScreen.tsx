@@ -68,7 +68,9 @@ export function StudentClassSettingsScreen({ accountId, onHome }: { accountId: s
             </View>
             {classes.map((classroom, index) => (
               <View key={classroom.id} style={[styles.row, index % 2 === 0 ? styles.rowDark : styles.rowLight]}>
-                <Text style={[styles.cellText, styles.yearColumn, isTablet && styles.cellTextTablet]}>-</Text>
+                <Text style={[styles.cellText, styles.yearColumn, isTablet && styles.cellTextTablet]}>
+                  {classroom.createdAt.slice(0, 4)}
+                </Text>
                 <Text style={[styles.cellText, styles.nameColumn, isTablet && styles.cellTextTablet]}>{classroom.className}</Text>
                 <View style={[styles.detailColumn, styles.actions]}>
                   <ClassButton label={`Keluar dari ${classroom.className}`} disabled={query.loading || !!query.error}
@@ -87,7 +89,7 @@ export function StudentClassSettingsScreen({ accountId, onHome }: { accountId: s
           </View>
 
           <Text style={styles.previewNotice}>
-            Tahun kelas belum tersedia.
+            Tahun menunjukkan tahun kelas dibuat.
           </Text>
           {announcement !== '' && <Text accessibilityLiveRegion="polite" style={styles.announcement}>{announcement}</Text>}
         </View>

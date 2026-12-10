@@ -14,7 +14,7 @@ if (originalLoader) require.extensions['.ts'] = originalLoader;
 else delete require.extensions['.ts'];
 
 const originalUrl = process.env.EXPO_PUBLIC_API_URL;
-const classroom = { id: 42, className: 'Kelas A', studentCount: 1 };
+const classroom = { id: 42, className: 'Kelas A', studentCount: 1, createdAt: '2025-12-31T23:59:59Z' };
 const student = { id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', username: 'Siswa', joinedAt: '2026-11-30T00:00:00Z' };
 const joinCode = { classId: 42, code: 'ABCD2345', serverTime: '2026-12-01T03:00:00+00:00', expiresAt: '2026-12-01T03:10:00+00:00' };
 const activityStudent = { ...student, messageCount: 2, totalWords: 3, ignoredMessageCount: 1,
@@ -71,10 +71,12 @@ test('all nine class operations use the server methods, routes, body and bearer 
   ]);
 });
 
-test('class summaries reject unsafe IDs, duplicate IDs, invalid counts, names and nonarrays', async t => {
+test('class summaries reject unsafe IDs, duplicate IDs, invalid counts, names, timestamps and nonarrays', async t => {
   for (const body of [null, {}, '<html>proxy</html>', [classroom, classroom], [{ ...classroom, id: Number.MAX_SAFE_INTEGER + 1 }],
     [{ ...classroom, id: 0 }], [{ ...classroom, className: '' }], [{ ...classroom, studentCount: -1 }],
-    [{ ...classroom, studentCount: '1' }]]) {
+    [{ ...classroom, studentCount: '1' }], [{ ...classroom, createdAt: undefined }],
+    [{ ...classroom, createdAt: null }], [{ ...classroom, createdAt: 'not-a-date' }],
+    [{ ...classroom, createdAt: '2025-12-31T23:59:59' }]]) {
     const mock = respond(t, body);
     await assert.rejects(classesApi.list('token'), error => error.code === 'invalid_response');
     mock.mock.restore();
