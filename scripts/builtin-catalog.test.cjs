@@ -55,6 +55,17 @@ test('all 98 bundled pictures match the manifest, static registry and Cold UUID 
     assert.equal(asset.name, path.parse(asset.path).name);
     assert.ok(manifest.dictionaries.some(dictionary => dictionary.id === asset.dictionaryId));
     const bytes = fs.readFileSync(path.resolve(__dirname, '../assets/pecs', asset.path));
+    const extension = path.extname(asset.path).toLowerCase();
+    if (extension === '.png') {
+      assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', asset.path);
+    } else if (extension === '.jpg' || extension === '.jpeg') {
+      assert.equal(bytes.subarray(0, 3).toString('hex'), 'ffd8ff', asset.path);
+    } else if (extension === '.webp') {
+      assert.equal(bytes.subarray(0, 4).toString('ascii'), 'RIFF', asset.path);
+      assert.equal(bytes.subarray(8, 12).toString('ascii'), 'WEBP', asset.path);
+    } else {
+      assert.fail(`Unsupported builtin image extension: ${asset.path}`);
+    }
     assert.equal(createHash('sha256').update(bytes).digest('hex'), asset.sha256);
     assert.ok(registry.includes(`require(${JSON.stringify('../../assets/pecs/' + asset.path)})`));
     assert.ok(seed.includes(`'${asset.id}'::uuid, '${asset.name.replace(/'/g, "''")}'`));
