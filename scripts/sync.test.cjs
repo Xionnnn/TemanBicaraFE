@@ -168,6 +168,54 @@ test('429 cooldown is respected without a retry timer; another action after the 
   state.now=5000; await sync.trigger(user); assert.equal(attempts,2); assert.equal((await f.read()).pending,0);
 });
 
+test('background cancellation preserves a received 429 cooldown until a later action after its deadline', async t => {
+  const f = fixture(t); f.addSession(); let attempts = 0;
+  const { sync, state } = coordinator(f, { send: async () => {
+    if (++attempts === 1) throw new ApiError(429, { resendAfter: 60 });
+  } });
+  await sync.trigger(user);
+  const before = await f.read();
+  state.foreground = false; sync.cancel();
+  state.now = 1000; state.foreground = true;
+  await sync.trigger(user);
+  assert.equal(attempts, 1);
+  assert.equal(sync.getSnapshot().phase, 'blocked');
+  assert.deepEqual(await f.read(), before);
+  state.now = 60000;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(attempts, 1);
+  await sync.trigger(user);
+  assert.equal(attempts, 2);
+  assert.equal((await f.read()).pending, 0);
+});
+
+test('switching accounts preserves each cooldown without blocking a different account', async t => {
+  const a = fixture(t); a.addSession();
+  const b = fixture(t); const otherUser = randomUUID(); b.addSession(otherUser);
+  const attempts = [];
+  const { sync, state } = coordinator(a, {
+    read: id => id === user ? a.read() : withDatabase(b.db, () => readPendingBatch(b.db, otherUser)),
+    acknowledge: (id, operations) => id === user ? a.ack(operations) : b.ack(operations),
+    send: async id => {
+      attempts.push(id);
+      if (id === user && attempts.filter(account => account === user).length === 1)
+        throw new ApiError(429, { resendAfter: 60 });
+    },
+  });
+  await sync.trigger(user);
+  sync.cancel(); state.account = otherUser; state.now = 1000;
+  await sync.trigger(otherUser);
+  assert.equal((await b.read()).pending, 0);
+  sync.cancel(); state.account = user;
+  await sync.trigger(user);
+  assert.deepEqual(attempts, [user, otherUser]);
+  assert.equal(sync.getSnapshot().phase, 'blocked');
+  assert.equal((await a.read()).pending, 1);
+  state.now = 60000; await sync.trigger(user);
+  assert.deepEqual(attempts, [user, otherUser, user]);
+  assert.equal((await a.read()).pending, 0);
+});
+
 test('outbox confirmation failure retains stable operations for a later action', async t => {
   const f=fixture(t); f.addSession(); const before=await f.read();
   const {sync}=coordinator(f,{acknowledge:async()=>{throw Error('disk full');}}); await sync.trigger(user);
