@@ -4,6 +4,7 @@ import { ChevronDown, CircleAlert } from 'lucide-react-native';
 import { randomUUID } from 'expo-crypto';
 import type { CatalogDictionary, DictionarySave, PickedImage } from '../../catalog/types';
 import { useLocalSave } from '../../catalog/useLocalSave';
+import { resolveDictionaryImage } from '../../catalog/images';
 import { AppDialog, DialogActions, DialogButton } from '../AppDialog';
 import { Field, Message } from '../AuthForm';
 import { CatalogColorField, CatalogDraftImage, CatalogImageField, editorStyles, useImageDraft } from './CatalogEditorFields';
@@ -25,7 +26,7 @@ export function EditDictionaryModal({ dictionary, dictionaries, pickImage, onSav
   const busy = image.busy || save.busy;
   const close = () => { if (!save.isWorking()) onClose(); };
   const normalizedColor = /^#[0-9A-F]{6}$/i.test(color.trim()) ? color.trim().toUpperCase() : '#D9D9D9';
-  const source = image.picked ? { uri: image.picked.uri } : dictionary.imageUri ? { uri: dictionary.imageUri } : undefined;
+  const source = image.picked ? { uri: image.picked.uri } : resolveDictionaryImage(dictionary);
   const proposed = dictionaries.filter((item) => item.id !== dictionary.id);
   proposed.splice(position, 0, { ...dictionary, name: name.trim(), color: normalizedColor });
   const persist = () => { void save.run(() => onSave({ dictionaryId: dictionary.id, imageId,
@@ -109,9 +110,10 @@ export function EditDictionaryModal({ dictionary, dictionaries, pickImage, onSav
       </View>
       <Message>{error || save.error || image.error}</Message>
       <DialogActions onCancel={close} onConfirm={saveChanges} busy={save.busy} disabled={image.busy} confirmLabel="Simpan perubahan kamus" />
-      <DialogButton label="Hapus Kamus" onPress={() => setStage('delete')} disabled={busy} style={editorStyles.darkButton}>
+      {dictionary.isProtected ? <Text style={editorStyles.note}>Kamus ini berisi seluruh aset bawaan dan tidak dapat dihapus.</Text>
+        : <DialogButton label="Hapus Kamus" onPress={() => setStage('delete')} disabled={busy} style={editorStyles.darkButton}>
         <Text style={editorStyles.whiteText}>Hapus Kamus</Text>
-      </DialogButton>
+      </DialogButton>}
     </AppDialog>
   );
 }

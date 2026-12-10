@@ -140,7 +140,7 @@ export function TeacherClassesScreen({ accountId, onHome }: { accountId: string;
                     {classroom.studentCount}
                   </Text>
                   <Text style={[styles.cellText, styles.yearColumn, isTablet && styles.yearTablet,
-                    largeText && styles.yearLarge]}>-</Text>
+                    largeText && styles.yearLarge]}>{classroom.createdAt.slice(0, 4)}</Text>
                 </View>
                 <View style={[styles.rowActions, largeText && styles.fullWidth]}>
                   {largeText && <Text style={styles.detailLabel}>Detail</Text>}
@@ -170,7 +170,7 @@ export function TeacherClassesScreen({ accountId, onHome }: { accountId: string;
           </View>
 
           <Text style={styles.previewNotice}>
-            Tahun kelas belum tersedia.
+            Tahun menunjukkan tahun kelas dibuat.
           </Text>
           {announcement !== '' && <Text accessibilityLiveRegion="polite" style={styles.announcement}>{announcement}</Text>}
         </View>

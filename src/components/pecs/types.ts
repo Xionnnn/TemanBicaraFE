@@ -15,6 +15,7 @@ export type PecsCategory = {
   name: string;
   color: string;
   imageUri?: string;
+  imagePath?: string;
 };
 
 export type SentenceItem = {

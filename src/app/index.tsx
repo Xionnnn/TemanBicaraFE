@@ -14,7 +14,7 @@ export default function LoginScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const submitting = useRef(false);
-  if (snapshot.phase === 'signedIn' && snapshot.onlineAccess !== 'blocked') return <Redirect href="/home" />;
+  if (snapshot.phase === 'signedIn' && (!online || snapshot.onlineAccess !== 'blocked')) return <Redirect href="/home" />;
 
   async function submit() {
     if (submitting.current) return;

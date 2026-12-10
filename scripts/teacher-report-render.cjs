@@ -30,7 +30,8 @@ module.exports = function verifyTeacherReport(report) {
   for (const dimensions of [[400, 1], [1200, 1], [1200, 2]]) {
     [width, fontScale] = dimensions;
     const html = renderToStaticMarkup(React.createElement(TeacherHistoryView, { accountId: 'fixture-teacher',
-      classroom: { id: report.classId, className: report.className, studentCount: 1 }, onBack() {}, onHome() {} }));
+      classroom: { id: report.classId, className: report.className, studentCount: 1,
+        createdAt: '2026-12-01T00:00:00Z' }, onBack() {}, onHome() {} }));
     const text = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
     const student = report.students[0];
     assert.ok(html.includes(`${student.username}, Saya: 2`), 'Most-used chart must use the returned top label/frequency');
