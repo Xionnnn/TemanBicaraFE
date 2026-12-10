@@ -14,7 +14,7 @@ type Dependencies = {
 export class SyncCoordinator {
   private deps: Dependencies;
   private current: Run | null = null;
-  private retryAt = 0;
+  private retryAt = new Map<string, number>();
   private listeners = new Set<() => void>();
   private snapshot: SyncSnapshot = { accountId: null, phase: 'idle', pending: 0 };
   constructor(deps: Dependencies) { this.deps = deps; }
@@ -26,12 +26,14 @@ export class SyncCoordinator {
   }
 
   cancel = () => {
-    this.current?.abort.abort(); this.current = null; this.retryAt = 0;
+    this.current?.abort.abort(); this.current = null;
     this.publish({ accountId: null, phase: 'idle', pending: 0 });
   };
 
   trigger = (accountId: string): Promise<void> => {
     if (this.deps.account() !== accountId || !this.deps.foreground()) return Promise.resolve();
+    const now = this.deps.now();
+    for (const [account, deadline] of this.retryAt) if (deadline <= now) this.retryAt.delete(account);
     if (this.current?.accountId === accountId) { this.current.again = true; return this.current.promise; }
     if (this.current) this.cancel();
     const run: Run = { accountId, abort: new AbortController(), again: true, promise: Promise.resolve() };
@@ -41,6 +43,7 @@ export class SyncCoordinator {
   };
 
   private async drain(run: Run) {
+    const accountKey = run.accountId.toLowerCase();
     let pending = this.snapshot.accountId === run.accountId ? this.snapshot.pending : 0;
     try {
       while (run.again && this.valid(run)) {
@@ -50,7 +53,7 @@ export class SyncCoordinator {
         if (!this.valid(run)) return;
         pending = batch.pending;
         if (!pending) { this.publish({ accountId: run.accountId, phase: 'idle', pending: 0 }); continue; }
-        if (this.deps.now() < this.retryAt) { this.publish({ accountId: run.accountId, phase: 'blocked', pending }); return; }
+        if (this.deps.now() < (this.retryAt.get(accountKey) ?? 0)) { this.publish({ accountId: run.accountId, phase: 'blocked', pending }); return; }
         const online = await this.deps.online();
         if (!this.valid(run)) return;
         if (!online) { this.publish({ accountId: run.accountId, phase: 'offline', pending }); return; }
@@ -69,7 +72,8 @@ export class SyncCoordinator {
     } catch (error) {
       if (!this.valid(run)) return;
       const failure = error as { status?: number; resendAfter?: number };
-      if (failure?.status === 429) this.retryAt = this.deps.now() + Math.max(1, failure.resendAfter ?? 60) * 1000;
+      if (failure?.status === 429) this.retryAt.set(accountKey, Math.max(this.retryAt.get(accountKey) ?? 0,
+        this.deps.now() + Math.max(1, failure.resendAfter ?? 60) * 1000));
       this.publish({ accountId: run.accountId, phase: [401, 403, 429, 501].includes(failure?.status ?? 0) ? 'blocked' : 'pending', pending });
     }
   }

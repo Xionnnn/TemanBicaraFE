@@ -138,9 +138,14 @@ the local event's `updated_at`; upload itself does not modify it.
 
 There is no periodic retry timer and no connectivity/foreground upload callback.
 After failure, wait for another relevant user action. `429` respects the existing
-server cooldown before a subsequent action may retry. The cooldown is process-local;
-the durable operation queue survives process death. The server must still enforce
-its rate limit after a restart.
+server cooldown before a subsequent action may retry. Cooldown deadlines are kept
+in memory per account and survive background cancellation and switching away from
+and back to the account. They expire without triggering an automatic upload.
+Cooldowns reset when the application process ends; the durable operation queue
+survives process death. Persistent cooldown storage and adding a server sync rate
+limiter are deferred for the current school/thesis scope. Server sync rate limiting
+is not currently configured in application code; external hosting limits have not
+been verified.
 
 Network work runs through `SessionController.withCredential`; SQLite work uses
 `withAccount` and the shared `withDatabase` queue. No database transaction is held
