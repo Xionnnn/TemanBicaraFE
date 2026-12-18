@@ -6,26 +6,34 @@ Activity Diagram acuan: [Activity Diagram - Menghapus rangkaian kata.png](<../Ac
 - `src/components/pecs/PecsCommunicationScreen.tsx`
 - `src/activity/usePecsActivity.ts`
 - `src/activity/ActivityRecorder.ts`
-
-Diagram berikut memetakan aksi pengguna ke komponen FE, penyimpanan Hot SQLite, Cold API/PostgreSQL, dan layanan lokal terkait yang benar-benar digunakan.
+- `src/activity/activityStore.ts`
+- `src/speech/PlaybackController.ts`
 
 ```mermaid
 sequenceDiagram
   actor U as Pengguna
-  participant UI as PecsCommunicationScreen/SentenceStrip
-  participant Speech as PlaybackController
-  participant R as ActivityRecorder
+  participant UI as Katalog dan Rangkaian Kata
+  participant P as PlaybackController
+  participant R as Pencatat aktivitas
   participant DB as Hot SQLite
-  participant Sync as SyncCoordinator
-  U->>UI: Tekan Hapus/Clear all
-  UI->>Speech: stop() dan batalkan audio
-  UI->>UI: Kosongkan sentence.current dan SentenceItems
-  UI->>R: clear() dengan resetId baru
-  R->>DB: Transaction hapus activity signature + touch session
-  DB-->>R: Commit atau nonblocking failure
-  R->>Sync: notifyDatabaseAction(accountId)
-  UI-->>U: Tampilkan strip kosong
-  Note over R,DB: Clear boundary membuat playback A berikutnya dapat menjadi completion baru.
+  participant SY as SyncCoordinator
+
+  U->>UI: Tekan Hapus Semua saat rangkaian berisi
+  UI-)P: Batalkan permintaan pemutaran dan hentikan suara
+  UI->>UI: Kosongkan state rangkaian segera
+  UI-->>U: Tampilkan rangkaian kosong
+  opt Pengguna adalah siswa
+    UI-)R: Reset penanda pengulangan untuk sesi
+    R->>R: Buat batas clear baru di memori
+    R->>DB: Hapus signature lama dan perbarui sesi
+    alt Operasi lokal berhasil
+      DB-->>R: Transaksi selesai
+      R-)SY: Minta percobaan sinkronisasi
+    else Operasi lokal gagal
+      DB-->>R: Kesalahan penyimpanan
+      R-->>UI: Tampilkan pemberitahuan aktivitas belum tersimpan
+    end
+  end
 ```
 
-**Catatan:** Jalur `alt` menunjukkan validasi, error, atau pembatalan yang tersedia pada implementasi saat ini. Jika sebuah diagram Activity mengasumsikan penyimpanan atau endpoint yang berbeda, diagram ini mengikuti perilaku kode aktual dan menandai batasnya di catatan.
+Pengosongan rangkaian tidak menunggu suara berhenti atau SQLite selesai. Event lama tetap tersimpan. Batas `clear` di memori memungkinkan kalimat yang sama dicatat kembali pada pemutaran berikutnya.

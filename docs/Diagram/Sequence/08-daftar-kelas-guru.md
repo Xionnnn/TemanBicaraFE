@@ -8,30 +8,30 @@ Activity Diagram acuan: [Activity Diagram - Melihat daftar kelas guru.png](<../A
 - `src/classes/api.ts`
 - `TemanBicaraAPI/TemanBicaraAPI/RequestHandlers/Classes/GetMyClassesHandler.cs`
 
-Diagram berikut memetakan aksi pengguna ke komponen FE, penyimpanan Hot SQLite, Cold API/PostgreSQL, dan layanan lokal terkait yang benar-benar digunakan.
-
 ```mermaid
 sequenceDiagram
   actor T as Guru
-  participant UI as TeacherClassesScreen
+  participant UI as Kelas dan Siswa
   participant Q as useClassQuery
   participant API as Cold API
   participant DB as PostgreSQL
-  T->>UI: Buka menu Kelas dan Siswa
-  UI->>Q: Refresh userAction
-  Q->>Q: notifyDatabaseAction(accountId)
-  Q->>API: GET /me/classes
-  API->>DB: Ambil kelas melalui teacher membership
-  alt Daftar kosong
-    DB-->>API: []
-    API-->>Q: 200 []
-    Q-->>UI: Empty state Tambah Kelas
-  else Ada data
-    DB-->>API: ClassSummary[] + studentCount + createdAt
-    API-->>Q: 200 JSON
-    Q-->>UI: Render tabel dan tahun createdAt.slice(0,4)
-  end
-  UI-->>T: Tampilkan daftar/error/loading sesuai state
-```
 
-**Catatan:** Jalur `alt` menunjukkan validasi, error, atau pembatalan yang tersedia pada implementasi saat ini. Jika sebuah diagram Activity mengasumsikan penyimpanan atau endpoint yang berbeda, diagram ini mengikuti perilaku kode aktual dan menandai batasnya di catatan.
+  T->>UI: Buka menu Kelas dan Siswa atau perbarui daftar
+  UI->>Q: Muat daftar untuk akun aktif
+  Q->>API: GET /me/classes dengan bearer credential
+  API->>DB: Ambil kelas yang terhubung dengan guru beserta jumlah siswa
+  alt Tidak ada kelas
+    DB-->>API: Hasil kueri kosong
+    API-->>Q: HTTP 200 dengan body []
+    Q-->>UI: Daftar kosong
+    UI-->>T: Tampilkan Belum ada kelas dan tombol Tambah Kelas
+  else Ada kelas
+    DB-->>API: Nama kelas, jumlah siswa dan waktu pembuatan
+    API-->>Q: HTTP 200 dengan daftar ringkasan kelas
+    Q-->>UI: Daftar kelas
+    UI-->>T: Tampilkan kelas, jumlah siswa dan tahun dari createdAt
+  else Permintaan gagal
+    Q-->>UI: Pesan kesalahan
+    UI-->>T: Tampilkan opsi perbarui daftar
+  end
+```

@@ -7,30 +7,33 @@ Activity Diagram acuan: [Activity Diagram - Mengeluarkan siswa dari kelas.png](<
 - `src/classes/api.ts`
 - `TemanBicaraAPI/TemanBicaraAPI/RequestHandlers/Classes/RemoveClassStudentHandler.cs`
 
-Diagram berikut memetakan aksi pengguna ke komponen FE, penyimpanan Hot SQLite, Cold API/PostgreSQL, dan layanan lokal terkait yang benar-benar digunakan.
-
 ```mermaid
 sequenceDiagram
   actor T as Guru
-  participant UI as TeacherStudentsView + dialog
-  participant FE as useClassMutation
+  participant UI as Daftar Siswa
   participant API as Cold API
   participant DB as PostgreSQL
-  T->>UI: Tekan tombol hapus pada siswa
-  UI-->>T: Tampilkan modal konfirmasi
+
+  T->>UI: Tekan tombol hapus pada baris siswa
+  UI-->>T: Tampilkan konfirmasi keluarkan siswa
   alt Batal
-    T->>UI: Batalkan
-    UI-->>T: Tutup modal tanpa perubahan
+    T->>UI: Tutup modal
   else Konfirmasi
-    UI->>FE: removeStudent(classId, studentId)
-    FE->>API: DELETE /classes/{classId}/students/{studentId}
-    API->>DB: Cek teacher membership lalu hapus membership siswa
-    DB-->>API: Commit (absent membership tetap idempotent)
-    API-->>FE: 204
-    FE-->>UI: Hapus row lokal, refresh roster dan jumlah kelas
-    UI-->>T: Tampilkan pengumuman siswa dikeluarkan
+    T->>UI: Konfirmasi keluarkan siswa
+    UI->>API: DELETE /classes/{classId}/students/{studentId}
+    API->>DB: Periksa relasi guru dan hapus keanggotaan siswa
+    alt Kelas tidak lagi dapat diakses
+      API-->>UI: HTTP 404 class_not_found
+      UI-->>T: Tampilkan kesalahan dan biarkan modal terbuka
+    else Keanggotaan sudah tidak ada atau berhasil dihapus
+      DB-->>API: Penghapusan selesai
+      API-->>UI: HTTP 204
+      UI->>UI: Hapus baris, tutup modal dan perbarui daftar serta jumlah siswa
+      UI-->>T: Umumkan siswa sudah dikeluarkan
+    else Permintaan tidak berhasil
+      UI-->>T: Tampilkan kesalahan dan biarkan modal terbuka
+    end
   end
-  Note over API,DB: Akun, aset, sesi, event, dan riwayat siswa tetap ada.
 ```
 
-**Catatan:** Jalur `alt` menunjukkan validasi, error, atau pembatalan yang tersedia pada implementasi saat ini. Jika sebuah diagram Activity mengasumsikan penyimpanan atau endpoint yang berbeda, diagram ini mengikuti perilaku kode aktual dan menandai batasnya di catatan.
+API menghapus keanggotaan siswa saja. Akun dan aktivitas siswa tetap tersedia.

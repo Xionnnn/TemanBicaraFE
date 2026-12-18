@@ -7,36 +7,40 @@ Activity Diagram acuan: [Activity Diagram - Tambah kelas baru.png](<../Activity/
 - `src/classes/api.ts`
 - `TemanBicaraAPI/TemanBicaraAPI/RequestHandlers/Classes/CreateClassHandler.cs`
 
-Diagram berikut memetakan aksi pengguna ke komponen FE, penyimpanan Hot SQLite, Cold API/PostgreSQL, dan layanan lokal terkait yang benar-benar digunakan.
-
 ```mermaid
 sequenceDiagram
   actor T as Guru
-  participant UI as TeacherClassesScreen
-  participant FE as useClassMutation + credential
+  participant UI as Kelas dan Siswa
   participant API as Cold API
   participant DB as PostgreSQL
+
   T->>UI: Tekan Tambah Kelas
   UI-->>T: Tampilkan modal nama kelas
   alt Batal
-    T->>UI: Tekan Batal
-    UI-->>T: Tutup modal tanpa request
+    T->>UI: Tutup modal
   else Konfirmasi
-    T->>FE: classesApi.create(className)
-    FE->>API: POST /classes { className }
-    API->>DB: Validasi nama dan insert class_rooms + teacher membership
-    alt Nama kosong/konflik/request gagal
-      DB-->>API: Validation/conflict/error
-      API-->>FE: Error
-      FE-->>UI: Tampilkan error, modal tetap terbuka
-    else Berhasil
-      API-->>FE: 201 ClassSummary
-      FE-->>UI: Tambahkan row dan refresh daftar
-      UI-->>T: Modal hasil kelas berhasil dibuat
-      T->>UI: Konfirmasi
-      UI-->>T: Kembali ke daftar kelas
+    T->>UI: Isi nama lalu tekan Simpan kelas
+    alt Nama kosong setelah dirapikan
+      UI-->>T: Tampilkan validasi tanpa mengirim request
+    else Nama terisi
+      UI->>API: POST /classes dengan className
+      alt Role atau request tidak valid
+        API-->>UI: Tolak request
+        UI-->>T: Tampilkan kesalahan dalam modal
+      else Request valid
+        API->>DB: Simpan kelas dan relasi guru dalam satu transaksi
+        alt Nama sudah digunakan
+          DB-->>API: Konflik nama unik
+          API-->>UI: HTTP 409 class_name_exists
+          UI-->>T: Tampilkan kesalahan dalam modal
+        else Berhasil
+          DB-->>API: Kelas tersimpan
+          API-->>UI: HTTP 201 dengan ringkasan kelas
+          UI->>UI: Tambahkan baris, tampilkan modal hasil dan mulai refresh
+          T->>UI: Tekan OK
+          UI-->>T: Kembali ke daftar kelas
+        end
+      end
     end
   end
 ```
-
-**Catatan:** Jalur `alt` menunjukkan validasi, error, atau pembatalan yang tersedia pada implementasi saat ini. Jika sebuah diagram Activity mengasumsikan penyimpanan atau endpoint yang berbeda, diagram ini mengikuti perilaku kode aktual dan menandai batasnya di catatan.

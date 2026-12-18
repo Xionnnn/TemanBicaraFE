@@ -1,6 +1,6 @@
 # Sequence Diagram TemanBicara
 
-Dokumen ini dibuat dari Activity Diagram di `docs/Diagram/Activity/` dan inspeksi kode FE/BE pada 15 Desember 2026. Setiap file memuat satu flow, jalur sukses, cabang utama, serta titik persistensi atau endpoint yang benar-benar ada.
+Setiap Activity Diagram memiliki satu Sequence Diagram Mermaid. Pesan, validasi, urutan penyimpanan, dan respons API mengikuti implementasi TemanBicaraFE dan TemanBicaraAPI.
 
 ## Daftar flow
 
@@ -28,16 +28,15 @@ Dokumen ini dibuat dari Activity Diagram di `docs/Diagram/Activity/` dan inspeks
 | 20 | Menelusuri Katalog Gambar | [Activity](<../Activity/Activity Diagram - Menelusuri Katalog Gambar.png>) | [20-menelusuri-katalog.md](<20-menelusuri-katalog.md>) | Pengguna |
 | 21 | Merangkai Kata dari Gambar | [Activity](<../Activity/Activity Diagram - Merangkai kata dari gambar.png>) | [21-merangkai-kata.md](<21-merangkai-kata.md>) | Pengguna |
 | 22 | Menghapus Rangkaian Kata | [Activity](<../Activity/Activity Diagram - Menghapus rangkaian kata.png>) | [22-menghapus-rangkaian.md](<22-menghapus-rangkaian.md>) | Pengguna |
-| 23 | Mendengarkan Kalimat melalui Text-to-Speech | [Activity](<../Activity/Activity Diagram - Mendengarkan kalimat.png>) | [23-mendengarkan-kalimat.md](<23-mendengarkan-kalimat.md>) | Siswa |
+| 23 | Mendengarkan Kalimat melalui Text-to-Speech | [Activity](<../Activity/Activity Diagram - Mendengarkan kalimat.png>) | [23-mendengarkan-kalimat.md](<23-mendengarkan-kalimat.md>) | Pengguna |
 
-## Batas implementasi yang tercermin
+## Konteks lintas flow
 
-- Katalog, kamus, asset, rangkaian kata, aktivitas siswa, dan Riwayat Penggunaan menggunakan SQLite Hot DB per akun; jalur komunikasi gambar tidak menunggu HTTP.
-- Class list, roster, join code, membership, delete class, dan laporan guru memanggil Cold API dengan bearer credential. PostgreSQL dibaca/ditulis melalui handler backend.
-- Mutasi aktivitas dan asset lokal memanggil `notifyDatabaseAction`; `SyncCoordinator` mencoba `POST /sync/batches` jika foreground dan API terjangkau. Kamus dan file gambar tidak diunggah.
-- Laporan guru tidak membaca SQLite perangkat siswa. Backend mengagregasi `message_completed` yang sudah diterima server untuk siswa aktif sejak `joined_at` keanggotaan saat ini.
-- Kode gabung kelas adalah process-local di API dan berumur sepuluh menit; kode hilang saat API restart.
-- Status/hasil pada sequence diagram merepresentasikan alur kode saat ini, bukan bukti bahwa seluruh jalur sudah diuji pada perangkat fisik.
+- Hot SQLite menyimpan katalog, kamus, aktivitas siswa, dan riwayat lokal per akun. Rangkaian kata yang sedang disusun berada di state layar. File gambar disimpan di perangkat.
+- Kelas, keanggotaan, dan laporan memakai Cold API dengan bearer credential. Kode gabung berlaku sepuluh menit dan disimpan di memori proses API.
+- Login eksplisit yang berhasil, konfirmasi registrasi, permintaan kelas yang dipicu pengguna, serta operasi aktivitas siswa dan aset yang relevan dapat meminta percobaan sinkronisasi. Pada flow kelas, permintaan data atau mutasi tetap berjalan sendiri. Panah asinkron ke SyncCoordinator berarti permintaan mencoba mengirim antrean, bukan konfirmasi data sudah sampai.
+- SyncCoordinator membaca outbox akun aktif dan memakai `POST /sync/batches` saat kondisi memungkinkan. Backend menyimpan batch dalam transaksi. Setelah respons kosong HTTP 204, FE menghapus operasi yang dikirim dari outbox.
+- Laporan guru memakai event yang sudah tersimpan di server. Cakupannya adalah siswa yang masih menjadi anggota dan aktivitas sejak `joined_at` keanggotaan saat ini.
 
 ## Sumber backend utama
 

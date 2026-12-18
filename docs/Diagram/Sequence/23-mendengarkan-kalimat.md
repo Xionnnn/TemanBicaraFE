@@ -7,39 +7,61 @@ Activity Diagram acuan: [Activity Diagram - Mendengarkan kalimat.png](<../Activi
 - `src/speech/useSentenceSpeech.ts`
 - `src/speech/PlaybackController.ts`
 - `src/activity/ActivityRecorder.ts`
-
-Diagram berikut memetakan aksi pengguna ke komponen FE, penyimpanan Hot SQLite, Cold API/PostgreSQL, dan layanan lokal terkait yang benar-benar digunakan.
+- `src/activity/usePecsActivity.ts`
+- `src/activity/activityStore.ts`
 
 ```mermaid
 sequenceDiagram
-  actor U as Siswa
-  participant UI as PecsCommunicationScreen
+  actor U as Pengguna
+  participant UI as Katalog Gambar
   participant P as PlaybackController
-  participant TTS as expo-speech
-  participant R as ActivityRecorder
+  participant T as Expo Speech
+  participant R as Pencatat aktivitas
   participant DB as Hot SQLite
+  participant SY as SyncCoordinator
+
   U->>UI: Tekan tombol suara
-  alt Strip kosong
-    UI-->>U: Tidak memutar dan tidak membuat event
-  else Suara Indonesia belum siap
-    UI->>P: refresh() daftar voice
-    P-->>UI: Tampilkan petunjuk pasang voice/retry
-  else Strip berisi
-    UI->>P: play(joined labels, onAccepted)
-    P->>P: Ambil voice Indonesia, cegah duplicate press
-    P-->>UI: onAccepted(snapshot ordered labels/items)
-    UI->>R: complete(snapshot) sebelum memanggil engine.speak
-    R->>DB: Transaction INSERT message_completed jika signature baru
-    DB-->>R: Commit atau nonblocking failure
-    R->>UI: Tampilkan error aktivitas bila write gagal
-    P->>TTS: Speech.speak(text, callbacks)
-    TTS-->>UI: Status starting/speaking/stopped/error
+  alt Rangkaian kosong atau pemutar sibuk
+    UI-->>U: Tombol suara nonaktif
+  else Voice Indonesia belum siap
+    UI->>P: Minta muat ulang daftar voice
+    UI-->>U: Tampilkan petunjuk pengaturan voice saat belum tersedia
+  else Rangkaian berisi dan voice siap
+    UI->>P: Ajukan teks kalimat dan callback penerimaan
+    alt Kalimat melebihi batas mesin
+      P-->>UI: Tampilkan pesan kalimat terlalu panjang
+    else Permintaan dapat disiapkan
+      P->>T: Periksa voice Indonesia dan hentikan keluaran lama
+      alt Voice tidak tersedia atau penyiapan gagal
+        P-->>UI: Tampilkan pesan kegagalan penyiapan
+      else Permintaan diterima
+        P->>UI: Jalankan callback penerimaan
+        opt Pengguna adalah siswa
+          UI-)R: Antrekan pemeriksaan signature dan message_completed
+        end
+        par Pemutaran suara
+          P->>T: Jalankan speak dengan voice Indonesia
+          T-->>P: Callback mulai, selesai, berhenti atau gagal
+          P-->>UI: Perbarui status pemutaran
+        and Pencatatan lokal siswa
+          opt Pengguna adalah siswa
+            R->>DB: Cek signature dan simpan event baru secara transaksional jika perlu
+            alt Operasi lokal berhasil
+              DB-->>R: Selesai, termasuk replay tanpa event baru
+              R-)SY: Minta percobaan sinkronisasi
+            else Operasi lokal gagal
+              DB-->>R: Kesalahan penyimpanan
+              R-->>UI: Tampilkan pemberitahuan aktivitas belum tersimpan
+            end
+          end
+        end
+      end
+    end
   end
-  opt Clear, blur, background, logout
-    UI->>P: cancel/stop
-    P->>TTS: stop()
+  opt Clear, keluar dari katalog, background atau logout
+    UI-)P: Batalkan penyiapan atau pemutaran
+    P->>T: Hentikan suara
   end
-  Note over P,DB: Replay dengan signature yang sama hanya memutar audio.<br/>Setelah rangkaian dikosongkan, kalimat yang sama dapat dicatat lagi.
 ```
 
-**Catatan:** Jalur `alt` menunjukkan validasi, error, atau pembatalan yang tersedia pada implementasi saat ini. Jika sebuah diagram Activity mengasumsikan penyimpanan atau endpoint yang berbeda, diagram ini mengikuti perilaku kode aktual dan menandai batasnya di catatan.
+Callback penerimaan berjalan sebelum pemanggilan `speak`, tetapi audio tidak menunggu SQLite. Replay tanpa perubahan dapat tetap bersuara tanpa event baru. Guru dapat memakai TTS, sementara event aktivitas dicatat khusus untuk siswa.

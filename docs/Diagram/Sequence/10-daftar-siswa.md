@@ -8,27 +8,35 @@ Activity Diagram acuan: [Activity Diagram - Melihat daftar siswa.png](<../Activi
 - `src/classes/api.ts`
 - `TemanBicaraAPI/TemanBicaraAPI/RequestHandlers/Classes/GetClassStudentsHandler.cs`
 
-Diagram berikut memetakan aksi pengguna ke komponen FE, penyimpanan Hot SQLite, Cold API/PostgreSQL, dan layanan lokal terkait yang benar-benar digunakan.
-
 ```mermaid
 sequenceDiagram
   actor T as Guru
-  participant UI as TeacherStudentsView
+  participant UI as Daftar Siswa
   participant Q as useClassQuery
   participant API as Cold API
   participant DB as PostgreSQL
-  T->>UI: Tekan Detail pada kelas
-  UI->>Q: Load students(classId)
+
+  T->>UI: Tekan Detail kelas atau perbarui daftar siswa
+  UI->>Q: Muat daftar siswa untuk classId
   Q->>API: GET /classes/{classId}/students
-  API->>DB: Cek teacher membership dan query roster
-  alt Tidak ada siswa
-    API-->>Q: 200 []
-    Q-->>UI: Tampilkan keadaan kosong
-  else Ada siswa
-    API-->>Q: 200 ClassStudent[]
-    Q-->>UI: Render daftar username/joinedAt
+  API->>DB: Periksa relasi guru lalu baca daftar anggota siswa
+  alt Kelas tidak dapat diakses
+    API-->>Q: HTTP 404 class_not_found
+    Q-->>UI: Pesan kesalahan
+    UI-->>T: Tampilkan opsi perbarui daftar
+  else Kelas dapat diakses dan kueri berhasil
+    DB-->>API: Daftar anggota, bisa kosong
+    API-->>Q: HTTP 200 dengan daftar siswa
+    Q-->>UI: Data siswa
+    alt Daftar kosong
+      UI-->>T: Tampilkan Belum ada siswa dalam kelas ini
+    else Ada siswa
+      UI-->>T: Tampilkan nomor urut, username dan tombol hapus
+    end
+  else Permintaan gagal karena sebab lain
+    Q-->>UI: Pesan kesalahan
+    UI-->>T: Tampilkan opsi perbarui daftar
   end
-  UI-->>T: Tampilkan daftar atau error/retry
 ```
 
-**Catatan:** Jalur `alt` menunjukkan validasi, error, atau pembatalan yang tersedia pada implementasi saat ini. Jika sebuah diagram Activity mengasumsikan penyimpanan atau endpoint yang berbeda, diagram ini mengikuti perilaku kode aktual dan menandai batasnya di catatan.
+Respons API juga memuat `id` dan `joinedAt`. FE menggunakan ID untuk aksi pada siswa. Tanggal bergabung tidak ditampilkan pada tabel.

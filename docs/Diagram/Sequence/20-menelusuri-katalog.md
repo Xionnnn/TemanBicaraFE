@@ -7,33 +7,54 @@ Activity Diagram acuan: [Activity Diagram - Menelusuri Katalog Gambar.png](<../A
 - `src/components/pecs/PecsCommunicationScreen.tsx`
 - `src/catalog/useCatalog.ts`
 - `src/catalog/catalogStore.ts`
-
-Diagram berikut memetakan aksi pengguna ke komponen FE, penyimpanan Hot SQLite, Cold API/PostgreSQL, dan layanan lokal terkait yang benar-benar digunakan.
+- `src/components/pecs/CategoryBar.tsx`
+- `src/components/pecs/PecsCardGrid.tsx`
+- `src/activity/usePecsActivity.ts`
 
 ```mermaid
 sequenceDiagram
   actor U as Pengguna
-  participant UI as PecsCommunicationScreen
-  participant C as useCatalog/catalogStore
+  participant UI as Katalog Gambar
+  participant K as useCatalog
+  participant R as Pencatat aktivitas siswa
   participant DB as Hot SQLite
+
   U->>UI: Buka Katalog Gambar
-  UI->>C: useFocusEffect loadAccountCatalog
-  C->>DB: Inisialisasi starter catalog jika diperlukan, SELECT dictionaries/assets
-  alt Katalog kosong
-    DB-->>C: Catalog dengan kamus kosong
-    C-->>UI: ready + empty state
-    UI-->>U: Tampilkan katalog kosong
-  else Ada data
-    DB-->>C: Catalog per dictionary
-    C-->>UI: ready + tab kategori
-    UI-->>U: Tampilkan kartu dan kategori
-    loop Navigasi
-      U->>UI: Pindah kamus atau tekan panah atas/bawah
-      UI->>C: Pilih dictionary/page
-      C-->>UI: Filter assetByDictionary dan render halaman
+  UI->>UI: Kosongkan rangkaian untuk kunjungan baru
+  par Muat katalog saat layar aktif
+    UI->>K: Muat katalog akun
+    K->>DB: Siapkan katalog bawaan jika diperlukan lalu baca kamus dan aset
+  and Mulai aktivitas untuk siswa
+    opt Pengguna adalah siswa
+      UI-)R: Mulai sesi aktivitas siswa
+      R->>DB: Simpan sesi melalui antrean kerja lokal
     end
   end
-  Note over UI,DB: Jalur baca katalog tidak membutuhkan HTTP dan tetap dapat dipakai offline.
+  alt Pemuatan berhasil
+    DB-->>K: Daftar kamus dan aset
+    K-->>UI: Katalog siap
+    UI-->>U: Tampilkan kamus terpilih atau pertama, atau pesan jika kosong
+    loop Telusuri kategori dan gambar
+      alt Geser tab atau tekan panah kiri dan kanan
+        U->>UI: Gulir daftar kategori
+      else Pilih tab kamus
+        U->>UI: Ketuk kamus
+        UI->>UI: Gunakan kartu kamus terpilih dari katalog di memori
+        UI-->>U: Tampilkan kartu atau pesan kamus kosong
+      else Geser kartu atau tekan panah atas dan bawah
+        U->>UI: Gulir grid kartu
+      end
+    end
+  else Pemuatan gagal
+    K-->>UI: Kesalahan baca
+    UI-->>U: Tampilkan Coba lagi
+  end
+  U->>UI: Tekan Beranda
+  UI-->>U: Kembali ke Beranda
+  opt Pengguna adalah siswa
+    UI-)R: Akhiri sesi saat layar kehilangan fokus
+    R->>DB: Simpan waktu akhir sesi
+  end
 ```
 
-**Catatan:** Jalur `alt` menunjukkan validasi, error, atau pembatalan yang tersedia pada implementasi saat ini. Jika sebuah diagram Activity mengasumsikan penyimpanan atau endpoint yang berbeda, diagram ini mengikuti perilaku kode aktual dan menandai batasnya di catatan.
+Baca katalog dan gulir kartu berjalan dengan data lokal. Pembukaan atau penutupan sesi siswa yang berhasil dapat meminta percobaan sinkronisasi di latar, terpisah dari pembacaan katalog.

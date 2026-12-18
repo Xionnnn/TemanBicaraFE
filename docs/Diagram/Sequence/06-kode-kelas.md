@@ -7,39 +7,50 @@ Activity Diagram acuan: [Activity Diagram - Membuat kode kelas.png](<../Activity
 - `src/classes/api.ts`
 - `TemanBicaraAPI/TemanBicaraAPI/Commons/Classes/ClassJoinCodeStore.cs`
 - `TemanBicaraAPI/TemanBicaraAPI/RequestHandlers/Classes/CreateClassJoinCodeHandler.cs`
-
-Diagram berikut memetakan aksi pengguna ke komponen FE, penyimpanan Hot SQLite, Cold API/PostgreSQL, dan layanan lokal terkait yang benar-benar digunakan.
+- `src/classes/codeTiming.ts`
 
 ```mermaid
 sequenceDiagram
   actor T as Guru
-  participant UI as ClassCodeDialog
-  participant FE as useClassQuery/useClassMutation
+  participant UI as Dialog Kode Kelas
   participant API as Cold API
-  participant Store as Process-local join-code store
+  participant DB as PostgreSQL
+  participant M as Memori API
+  participant C as Clipboard perangkat
+
   T->>UI: Tekan Tambah Siswa
-  UI->>FE: Ambil kode aktif (regenerate=false)
-  FE->>API: POST /classes/{classId}/join-code
-  API->>Store: Cari kode kelas yang belum kedaluwarsa
-  alt Kode aktif ada
-    Store-->>API: Kode + expiresAt + serverTime
-  else Tidak ada/kedaluwarsa
-    Store->>Store: Buat kode acak 8 karakter, TTL 10 menit
-    Store-->>API: Kode baru
+  UI-->>T: Buka dialog dan tampilkan status memuat
+  loop Saat dialog dibuka atau kode diminta lagi
+    alt Buka dialog, Ambil Kode Aktif, atau refresh saat kembali aktif
+      UI->>API: POST /classes/{classId}/join-code dengan regenerate=false
+    else Guru ingin mengganti kode
+      T->>UI: Tekan Buat Kode Baru
+      UI->>API: POST /classes/{classId}/join-code dengan regenerate=true
+    end
+    API->>DB: Periksa role guru dan kunci kelas serta relasi pemilik
+    alt Kelas tidak dapat diakses atau relasi pemilik bentrok
+      API-->>UI: HTTP 404 atau 409
+      UI-->>T: Sembunyikan kode dan tampilkan kesalahan
+    else Akses valid
+      API->>M: Ambil atau buat kode sesuai nilai regenerate
+      alt Kode aktif ada dan regenerate=false
+        M-->>API: Kode lama dan waktu kedaluwarsa yang sama
+      else Kode tidak aktif atau regenerate=true
+        M-->>API: Kode baru delapan karakter dengan masa berlaku 10 menit
+      end
+      API->>DB: Commit transaksi
+      API-->>UI: HTTP 200 dengan kode, expiresAt dan serverTime
+      UI-->>T: Tampilkan kode dan hitung sisa waktunya
+    end
   end
-  API-->>FE: 200 ClassJoinCode
-  FE-->>UI: Tampilkan kode dan countdown relatif server
-  alt Buat kode baru
-    T->>UI: Tekan Buat Kode Baru
-    UI->>FE: joinCode(regenerate=true)
-    FE->>API: POST /classes/{classId}/join-code { regenerate:true }
-    API->>Store: Ganti kode dan expiry
-    API-->>UI: Tampilkan kode baru
-  else Keluar
-    T->>UI: Tutup dialog
-    UI-->>T: Dialog ditutup dan roster diperbarui
+  opt Guru menekan Salin Kode saat masih aktif
+    T->>UI: Tekan Salin Kode
+    UI->>C: Salin kode yang sedang ditampilkan
+    C-->>UI: Status penyalinan
+    UI-->>T: Tampilkan keberhasilan atau kegagalan salin
   end
-  Note over Store: Kode tersimpan di memori proses API dan hilang saat API restart.
+  T->>UI: Tutup dialog
+  UI->>UI: Muat ulang daftar siswa dan jumlah anggota kelas
 ```
 
-**Catatan:** Jalur `alt` menunjukkan validasi, error, atau pembatalan yang tersedia pada implementasi saat ini. Jika sebuah diagram Activity mengasumsikan penyimpanan atau endpoint yang berbeda, diagram ini mengikuti perilaku kode aktual dan menandai batasnya di catatan.
+Dialog dibuka dan **Ambil Kode Aktif** memakai `regenerate=false`. **Buat Kode Baru** memakai `regenerate=true` dan mengganti kode lama. Jika permintaan gagal, guru dapat mengambil kembali kode aktif untuk memeriksa keadaan server. Kode disimpan dalam memori proses API dan hilang saat proses dimulai ulang. FE juga dapat mengambil ulang kode saat aplikasi kembali aktif.

@@ -6,39 +6,50 @@ Activity Diagram acuan: [Activity Diagram - Membuat kamus baru.png](<../Activity
 - `src/components/catalog/CreateDictionaryModal.tsx`
 - `src/catalog/catalogData.ts`
 - `src/catalog/catalogStore.ts`
-
-Diagram berikut memetakan aksi pengguna ke komponen FE, penyimpanan Hot SQLite, Cold API/PostgreSQL, dan layanan lokal terkait yang benar-benar digunakan.
+- `src/components/catalog/CatalogSettingsScreen.tsx`
 
 ```mermaid
 sequenceDiagram
-  actor U as Pengguna
-  participant UI as CatalogSettingsScreen/CreateDictionaryModal
-  participant FS as ImagePicker + custom-images
+  actor S as Siswa
+  participant UI as Membuat Kamus Baru
+  participant G as Galeri perangkat
+  participant K as Layanan katalog
+  participant F as File gambar akun
   participant DB as Hot SQLite
-  U->>UI: Pilih Buat Kamus
-  UI-->>U: Tampilkan modal nama, cover, warna, urutan
-  par Isi metadata
-    U->>UI: Masukkan nama dan pilih warna
-  and Pilih cover opsional
-    U->>FS: Buka galeri
-    FS-->>UI: PickedImage atau batal
+
+  S->>UI: Tekan Buat Kamus
+  UI-->>S: Tampilkan formulir nama, sampul dan warna
+  S->>UI: Isi nama dan tentukan warna
+  S->>UI: Tekan pilih sampul
+  UI->>G: Buka pemilih gambar
+  G-->>UI: Gambar pilihan atau batal
+  opt Sampul dipilih
+    UI-->>S: Tampilkan pratinjau sampul
   end
   alt Batal
-    U->>UI: Tekan Batal
-    UI-->>U: Tutup tanpa menyimpan
-  else Konfirmasi
-    UI->>DB: saveDictionary(create=true) dalam transaction
-    DB->>DB: Validasi nama/warna, simpan cover, insert dictionary
-    DB->>DB: Shift display_order kamus lain
-    alt Valid
-      DB-->>UI: Berhasil
-      UI-->>U: Modal hasil kamus dibuat
-    else Invalid
-      DB-->>UI: CatalogError
-      UI-->>U: Tampilkan pesan error, data tidak berubah
+    S->>UI: Tutup modal dan buang draf
+  else Simpan
+    S->>UI: Tekan tombol konfirmasi
+    alt Nama kosong, sampul belum dipilih, atau warna HEX salah
+      UI-->>S: Tampilkan pesan validasi dan pertahankan draf
+    else Draf valid
+      UI->>K: Buat kamus dengan posisi 0
+      K->>F: Salin sampul ke penyimpanan akun
+      opt Sampul berhasil disalin
+        K->>DB: Sisipkan kamus di urutan pertama dan perbarui urutan lain dalam transaksi
+      end
+      alt Kamus tersimpan
+        DB-->>K: Transaksi selesai
+        K-->>UI: Kamus tersimpan
+        UI->>UI: Coba muat ulang katalog dan pilih kamus baru
+        UI-->>S: Tampilkan modal hasil
+        S->>UI: Tekan OK
+      else Penyimpanan gagal
+        K-->>UI: Kesalahan penyimpanan
+        UI-->>S: Tampilkan kesalahan dan pertahankan draf
+      end
     end
   end
-  Note over UI,DB: Kamus dan file gambar tersimpan di perangkat.
 ```
 
-**Catatan:** Jalur `alt` menunjukkan validasi, error, atau pembatalan yang tersedia pada implementasi saat ini. Jika sebuah diagram Activity mengasumsikan penyimpanan atau endpoint yang berbeda, diagram ini mengikuti perilaku kode aktual dan menandai batasnya di catatan.
+Sampul wajib dipilih dan posisi pertama ditentukan aplikasi. Kamus dan sampul tersimpan di perangkat.

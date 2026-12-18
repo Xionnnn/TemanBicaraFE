@@ -7,34 +7,40 @@ Activity Diagram acuan: [Activity Diagram - Melihat riwayat gambar yang digunaka
 - `src/activity/useHistory.ts`
 - `src/activity/historyStore.ts`
 
-Diagram berikut memetakan aksi pengguna ke komponen FE, penyimpanan Hot SQLite, Cold API/PostgreSQL, dan layanan lokal terkait yang benar-benar digunakan.
-
 ```mermaid
 sequenceDiagram
   actor S as Siswa
-  participant UI as UsageHistoryScreen
-  participant H as useHistory
+  participant UI as Riwayat Penggunaan
+  participant H as useHistory dan historyStore
   participant DB as Hot SQLite
-  participant FS as Account custom-images
-  S->>UI: Pilih Riwayat Penggunaan
-  UI->>H: useFocusEffect mulai query
-  H->>DB: SELECT message_completed 72 jam terakhir dengan cursor
-  DB-->>H: Payload ordered items + ignored count
-  loop Setiap item dengan image snapshot
-    H->>FS: Resolusi path custom atau bundled image
-    FS-->>H: URI gambar atau placeholder
-  end
-  alt Tidak ada data
-    H-->>UI: entries=[]
-    UI-->>S: Tampilkan riwayat kosong
-  else Ada data
-    H-->>UI: entries terbaru dulu, pagination cursor
-    UI-->>S: Tampilkan timestamp, gambar, dan label
-  end
-  opt Tekan Tampilkan Lebih Banyak
-    UI->>H: Load cursor berikutnya
-    H->>DB: SELECT page berikutnya
+
+  S->>UI: Buka Riwayat Penggunaan
+  UI->>H: Tetapkan batas waktu dan muat halaman pertama
+  loop Halaman pertama atau Tampilkan Lebih Banyak
+    H->>DB: Baca event message_completed akun dalam 72 jam terakhir dengan cursor
+    alt Baca gagal
+      H-->>UI: Pesan kesalahan
+      UI-->>S: Tampilkan Coba lagi
+    else Baca berhasil
+      DB-->>H: Baris event terbaru lebih dulu
+      H->>H: Validasi payload dan hitung event yang diabaikan
+      opt Item valid tanpa snapshot gambar
+        H->>DB: Cari path gambar berdasarkan assetId
+        DB-->>H: Path aset jika masih tersedia
+      end
+      H->>H: Resolusi gambar bawaan atau URI gambar akun
+      H-->>UI: Kalimat valid, hitungan yang diabaikan dan cursor jika ada
+      alt Daftar riwayat yang tampil masih kosong
+        UI-->>S: Tampilkan riwayat kosong
+      else Ada entri
+        UI-->>S: Tampilkan waktu, urutan kartu, gambar dan label
+      end
+      opt Halaman berikutnya tersedia
+        S->>UI: Tekan Tampilkan Lebih Banyak
+        UI->>H: Teruskan cursor
+      end
+    end
   end
 ```
 
-**Catatan:** Jalur `alt` menunjukkan validasi, error, atau pembatalan yang tersedia pada implementasi saat ini. Jika sebuah diagram Activity mengasumsikan penyimpanan atau endpoint yang berbeda, diagram ini mengikuti perilaku kode aktual dan menandai batasnya di catatan.
+Riwayat hanya membaca data perangkat untuk akun aktif. Jika gambar tidak dapat diresolusi, tampilan memakai placeholder. Jika payload tidak didukung, FE memberi tahu berapa event yang tidak dapat ditampilkan.
