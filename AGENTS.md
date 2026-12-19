@@ -147,10 +147,13 @@ the card-selection or sentence-composition path.
 
 ## Synchronization requirements
 
-Synchronization is not implemented. The agreed v1 approach uses client-initiated
-batches, four external triggers, and controlled retries in a foreground coordinator.
-Read [synchronization rules](docs/SyncronizationRules.md) before changes; durable
-bookkeeping, batch contracts, and mutation-during-upload handling remain unresolved.
+Hot-to-Cold upload is implemented (December 4, 2026): `src/sync/` keeps a durable
+SQLite outbox and one account-scoped uploader that sends batches to
+`POST /sync/batches`. Only explicit user actions trigger an attempt; there is no
+automatic foreground, connectivity, or timer upload. Read
+[synchronization rules](docs/SyncronizationRules.md) before changes. Cold-to-Hot
+restore, cross-device conflict resolution, legacy UUID reconciliation, and
+Android/hosted verification remain open.
 
 ## Accessibility and mobile performance
 
