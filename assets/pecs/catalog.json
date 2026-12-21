@@ -1,5 +1,5 @@
 {
-  "version": "3f9256249bcee4e8",
+  "version": "2e791bbcc731e9a7",
   "defaultDictionaryId": "1410d854-4a04-5b75-bcda-0408a68b57a0",
   "dictionaries": [
     {
@@ -228,7 +228,7 @@
       "name": "tunggu",
       "path": "Permintaan/tunggu.png",
       "dictionaryId": "93323673-c23b-5ee2-a321-54350005d832",
-      "sha256": "b7b6d673d5c90d75a9949a680720ef1f8f745ce6e326f3cf4a1a6ab429251d55"
+      "sha256": "a16a7f0f8729bb54e5166447a0ec6e4155b759268808ae3928fd11c864e287c2"
     },
     {
       "id": "ebc894ca-d630-516f-85e2-bef89f6e29fc",

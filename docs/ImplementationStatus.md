@@ -1,5 +1,13 @@
 # Implementation Status
 
+December 10, 2026 sync cooldown fix: canceling an uploader no longer clears a
+received 429 deadline. In-memory deadlines are scoped by account, retained across
+background and account switch/return, and removed after expiration on a later
+trigger. Expiration alone does not send data. No SQLite persistence, backend rate
+limiter, sync trigger change or schema migration is included. Process termination
+still clears cooldowns while pending operations remain durable. Targeted regression
+tests cover background cancellation and A/B/A account isolation.
+
 December 10, 2026 color picker reference update: dictionary creation/editing now
 uses a hue ring, a saturation/value diamond, and three RGB sliders with byte values,
 step buttons and accessibility adjustment actions. The existing HEX field and six
