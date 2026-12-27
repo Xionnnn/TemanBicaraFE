@@ -5,7 +5,7 @@ const ts = require('typescript');
 require.extensions['.ts'] = (module, filename) => module._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, filename);
 const { hexToHsv, hsvToHex, hexToRgb, rgbToHex, hueAt, saturationValueAt,
-  saturationValuePoint, sliderPositionAt } = require('../src/catalog/color.ts');
+  saturationValuePoint, sliderPositionAt, contrastRatio, catalogBackground, readableTextColor } = require('../src/catalog/color.ts');
 
 test('primary and secondary hues produce the expected RGB colors', () => {
   for (const [hue, hex] of [[0, '#FF0000'], [60, '#FFFF00'], [120, '#00FF00'], [180, '#00FFFF'], [240, '#0000FF'], [300, '#FF00FF']]) {
@@ -90,4 +90,31 @@ test('hue wrapping and brightness/saturation boundaries remain valid RGB values'
   assert.equal(hsvToHex({ h: 0, s: 2, v: 2 }), '#FF0000');
   assert.equal(hsvToHex({ h: 0, s: 1, v: -1 }), '#000000');
   assert.equal(hsvToHex({ h: 240, s: -1, v: 1 }), '#FFFFFF');
+});
+
+test('contrast ratio follows the WCAG reference values and rejects invalid colors', () => {
+  assert.equal(contrastRatio('#000000', '#FFFFFF'), 21);
+  assert.equal(contrastRatio('#FFFFFF', '#000000'), 21);
+  assert.equal(contrastRatio('#808080', '#808080'), 1);
+  assert.equal(contrastRatio('#767676', '#FFFFFF').toFixed(2), '4.54');
+  assert.equal(contrastRatio('#123', '#FFFFFF'), null);
+});
+
+test('catalog text meets WCAG AA on suggested colors, black, white and the fallback', () => {
+  for (const color of ['#D9D9D9', '#E0F2FE', '#FEF3C7', '#FCE7F3', '#DCFCE7', '#F3E8FF', '#FFFFFF']) {
+    assert.equal(readableTextColor(color), '#111827');
+    assert.ok(contrastRatio(color, '#111827') >= 4.5, color);
+  }
+  for (const color of ['#000000', '#3F4940']) {
+    assert.equal(readableTextColor(color), '#FFFFFF');
+    assert.ok(contrastRatio(color, '#FFFFFF') >= 4.5, color);
+  }
+});
+
+test('missing or invalid dictionary colors use the dark fallback with light text', () => {
+  for (const color of [undefined, null, '', '#123', 'red', '#GG0000']) {
+    assert.equal(catalogBackground(color), '#3F4940');
+    assert.equal(readableTextColor(color), '#FFFFFF');
+  }
+  assert.equal(catalogBackground(' #dcfce7 '), '#dcfce7');
 });

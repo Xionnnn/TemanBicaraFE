@@ -1,6 +1,7 @@
+import { NavigationBar } from 'expo-navigation-bar';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../auth/AuthProvider';
 import { Action, styles } from '../components/AuthForm';
@@ -30,5 +31,9 @@ function Routes() {
 }
 
 export default function RootLayout() {
-  return <SafeAreaProvider><AuthProvider><StatusBar style="dark" /><Routes /></AuthProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><AuthProvider>
+    <StatusBar style="dark" hidden={Platform.OS === 'android'} />
+    <NavigationBar style="dark" hidden />
+    <Routes />
+  </AuthProvider></SafeAreaProvider>;
 }

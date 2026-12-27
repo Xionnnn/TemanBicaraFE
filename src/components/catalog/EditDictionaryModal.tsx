@@ -66,7 +66,7 @@ export function EditDictionaryModal({ dictionary, dictionaries, pickImage, onSav
       onClose={close}>
       <Text style={editorStyles.note}>Gambar tersimpan tetap tersedia untuk ditambahkan ke kamus lain.</Text>
       <Message>{save.error}</Message>
-      <DialogActions onCancel={close} busy={save.busy}
+      <DialogActions destructive onCancel={close} busy={save.busy}
         onConfirm={() => { void save.run(onDelete, () => setStage('deleted')); }} confirmLabel="Konfirmasi hapus kamus" />
     </AppDialog>
   );

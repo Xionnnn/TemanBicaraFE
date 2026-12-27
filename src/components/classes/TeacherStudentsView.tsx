@@ -72,7 +72,7 @@ export function TeacherStudentsView({ accountId, classroom, onBack, onHome, onMe
         onClose={closeRemoval}>
         {mutation.error !== '' && <Text accessibilityRole="alert" style={styles.error}>{mutation.error}</Text>}
         {mutation.busy && <Text accessibilityLiveRegion="polite" style={styles.note}>Mengeluarkan siswa…</Text>}
-        <DialogActions onCancel={closeRemoval} confirmLabel="Konfirmasi keluarkan siswa" busy={mutation.busy}
+        <DialogActions destructive onCancel={closeRemoval} confirmLabel="Konfirmasi keluarkan siswa" busy={mutation.busy}
           onConfirm={() => { void removeStudent(); }} />
       </AppDialog>}
     </>

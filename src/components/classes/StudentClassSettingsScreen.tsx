@@ -107,7 +107,7 @@ export function StudentClassSettingsScreen({ accountId, onHome }: { accountId: s
           description={`Keluar dari ${dialog.classroom.className}? Akun dan riwayat penggunaan Anda tetap tersimpan.`} onClose={closeDialog}>
           {mutation.error !== '' && <Text accessibilityRole="alert" style={styles.error}>{mutation.error}</Text>}
           {mutation.busy && <Text accessibilityLiveRegion="polite" style={styles.dialogNote}>Keluar dari kelas…</Text>}
-          <ClassDialogActions onCancel={closeDialog} onConfirm={() => { void leaveClass(dialog.classroom); }} busy={mutation.busy}
+          <ClassDialogActions destructive onCancel={closeDialog} onConfirm={() => { void leaveClass(dialog.classroom); }} busy={mutation.busy}
             confirmLabel={`Konfirmasi keluar dari ${dialog.classroom.className}`} />
         </ClassDialog>
       )}

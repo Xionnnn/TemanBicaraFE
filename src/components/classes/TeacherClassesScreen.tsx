@@ -195,7 +195,7 @@ export function TeacherClassesScreen({ accountId, onHome }: { accountId: string;
           onClose={closeDialog}>
           {mutation.error !== '' && <Text accessibilityRole="alert" style={styles.error}>{mutation.error}</Text>}
           {mutation.busy && <Text accessibilityLiveRegion="polite" style={styles.dialogNote}>Menghapus kelas…</Text>}
-          <ClassDialogActions onCancel={closeDialog} onConfirm={() => { void deleteClass(dialog.classroom); }}
+          <ClassDialogActions destructive onCancel={closeDialog} onConfirm={() => { void deleteClass(dialog.classroom); }}
             busy={mutation.busy} confirmLabel={`Konfirmasi hapus ${dialog.classroom.className}`} />
         </ClassDialog>
       )}

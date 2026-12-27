@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { changeAccountAsset, deleteAccountDictionary, saveAccountDictionary, saveAccountWord } from '../../catalog/catalogData';
 import { pickLibraryImage } from '../../catalog/imagePicker';
 import { useCatalog } from '../../catalog/useCatalog';
+import { catalogBackground, readableTextColor } from '../../catalog/color';
 import type { AssetChange, CatalogAsset, CatalogDictionary, DictionarySave, WordRequest } from '../../catalog/types';
 import { Action } from '../AuthForm';
 import { HomeIcon } from '../pecs/PecsIcons';
@@ -36,6 +37,9 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
   const catalog = state.status === 'ready' ? state.catalog : null;
   const selected = catalog?.dictionaries.find((dictionary) => dictionary.id === selectedId)
     ?? catalog?.dictionaries[0] ?? null;
+  const backgroundColor = catalogBackground(selected?.color);
+  const textColor = readableTextColor(backgroundColor);
+  const statusStyle = [styles.status, { color: textColor }];
 
   // Rejects with AccountChangedError if this account is no longer the active one.
   const saveWord = async (request: WordRequest): Promise<SavedWord> => {
@@ -89,18 +93,18 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
           isLandscape && styles.headerSpacerLandscape]} />
       </View>
 
-      <View style={styles.body}>
-        {!!notice && <Text accessibilityRole="alert" style={styles.status}>{notice}</Text>}
+      <View style={[styles.body, { backgroundColor }]}>
+        {!!notice && <Text accessibilityRole="alert" style={statusStyle}>{notice}</Text>}
         {state.status === 'loading' && (
           <View style={styles.center}>
-            <ActivityIndicator color="#FFFFFF" />
-            <Text style={styles.status}>Memuat katalog…</Text>
+            <ActivityIndicator color={textColor} />
+            <Text style={statusStyle}>Memuat katalog…</Text>
           </View>
         )}
 
         {state.status === 'error' && (
           <View style={[styles.center, styles.errorBox]}>
-            <Text accessibilityRole="alert" style={styles.status}>
+            <Text accessibilityRole="alert" style={statusStyle}>
               {state.legacySchema
                 ? 'Data katalog di perangkat ini memakai format lama, jadi belum bisa dibuka.'
                 : 'Katalog belum dapat dimuat.'}
@@ -124,10 +128,11 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
                 assets={catalog.assetsByDictionary[selected.id] ?? []}
                 onCreate={selected.isProtected ? undefined : () => setCreating(true)}
                 onEdit={setEditingAsset}
+                backgroundColor={backgroundColor}
               />
             ) : (
               <View style={styles.center}>
-                <Text style={styles.status}>Belum ada kamus. Buat kamus untuk mulai.</Text>
+                <Text style={statusStyle}>Belum ada kamus. Buat kamus untuk mulai.</Text>
               </View>
             )}
           </>
@@ -201,7 +206,6 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
-    backgroundColor: '#3F4940',
   },
   center: {
     flex: 1,
@@ -216,7 +220,6 @@ const styles = StyleSheet.create({
   status: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#FFFFFF',
     textAlign: 'center',
   },
   pressed: {

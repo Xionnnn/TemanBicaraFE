@@ -1,5 +1,30 @@
 # Implementation Status
 
+December 28, 2026 UI feedback fixes (items 1 to 6): the catalog and Pengaturan Katalog
+backgrounds follow the selected dictionary color, with #3F4940 kept for loading, error,
+missing and invalid colors. Dictionary tabs are filled with their color; the selected tab
+has a thick border and bold label. Text on these backgrounds is #111827 or #FFFFFF,
+whichever has the higher WCAG contrast. Cards and active grid arrows have darker borders;
+disabled grid arrows are hollow. The sentence strip has a scroll indicator that follows
+position and content width. Clear and speak are spaced 40 apart from width 600, and
+evenly across the header below that. Delete, reset, leave and logout dialogs show confirm
+first, then cancel. The OK button after joining a class uses the existing dialog button
+colors. On Android the status and navigation bars are hidden app-wide through
+expo-status-bar and the new expo-navigation-bar 58.0.4 dependency and config plugin.
+This native module needs a new Android build and must not ship as an OTA update to older
+APKs. Tablet keyboard overlap (item 7) and catalog pagination (items 8 and 9) are on hold
+and unchanged. No schema, API or sync change is included.
+
+Tested on desktop: TypeScript, Expo lint, Android JavaScript export and all 206 desktop
+tests, including new tests for the indicator math and text contrast. Expo Doctor passed 19/20 checks; the failure is the
+version alignment of 12 existing packages, not expo-navigation-bar. Component previews with
+DOM adapters measured header spacing, indicator movement, and unchanged card and tab bar
+sizes on phone and tablet widths. For some mid-tone custom colors the best text contrast is
+4.2:1, below the 4.5:1 AA level; the six suggested colors, black and white all pass.
+Still to check on devices: hidden bars on every screen, with dialogs open, after closing
+the keyboard and after returning from the gallery or another app; plus colors, indicator,
+header spacing, dialog order and large system text on phone and tablet.
+
 December 10, 2026 sync cooldown fix: canceling an uploader no longer clears a
 received 429 deadline. In-memory deadlines are scoped by account, retained across
 background and account switch/return, and removed after expiration on a later

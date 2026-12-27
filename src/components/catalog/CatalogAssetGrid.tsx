@@ -2,6 +2,7 @@ import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'r
 import { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react-native';
 import { resolveAssetImage } from '../../catalog/images';
+import { readableTextColor } from '../../catalog/color';
 import { pageWithFixedSlots } from '../../catalog/paging';
 import type { CatalogAsset } from '../../catalog/types';
 import { PecsCardGrid } from '../pecs/PecsCardGrid';
@@ -12,10 +13,11 @@ type Props = {
   assets: CatalogAsset[];
   onCreate?: () => void;
   onEdit: (asset: CatalogAsset) => void;
+  backgroundColor: string;
 };
 type GridEntry = CatalogAsset | { id: string; name: string; kind: 'create' };
 
-export function CatalogAssetGrid({ assets, onCreate, onEdit }: Props) {
+export function CatalogAssetGrid({ assets, onCreate, onEdit, backgroundColor }: Props) {
   const [requestedPage, setRequestedPage] = useState(0);
   const { width } = useWindowDimensions();
   const slots = width >= 600 ? 8 : 4;
@@ -24,11 +26,11 @@ export function CatalogAssetGrid({ assets, onCreate, onEdit }: Props) {
   const entries = useMemo<GridEntry[]>(() => onCreate
     ? [{ id: 'create-word', name: 'Tambah kata', kind: 'create' }, ...items] : items, [items, onCreate]);
 
-  return <PecsCardGrid cards={entries} largeNavigation
+  return <PecsCardGrid cards={entries} largeNavigation backgroundColor={backgroundColor}
     previousLabel="Halaman gambar sebelumnya" nextLabel="Halaman gambar berikutnya" listLabel="Daftar gambar dalam kamus"
     pagination={{ hasPreviousPage: page > 0, hasNextPage: page < totalPages - 1,
       onPreviousPage: () => setRequestedPage(page - 1), onNextPage: () => setRequestedPage(page + 1) }}
-    footer={assets.length === 0 ? <Text style={styles.empty}>Kamus ini belum berisi gambar.</Text> : undefined}
+    footer={assets.length === 0 ? <Text style={[styles.empty, { color: readableTextColor(backgroundColor) }]}>Kamus ini belum berisi gambar.</Text> : undefined}
     renderCard={(entry, layout) => {
       if ('kind' in entry) return (
         <Pressable accessibilityRole="button" accessibilityLabel="Tambah kata baru" onPress={onCreate}
@@ -57,6 +59,6 @@ export function CatalogAssetGrid({ assets, onCreate, onEdit }: Props) {
 
 const styles = StyleSheet.create({
   imageBox: { alignItems: 'center', justifyContent: 'center' },
-  empty: { width: '100%', fontSize: 16, fontWeight: '600', color: '#FFFFFF', textAlign: 'center', padding: 12 },
+  empty: { width: '100%', fontSize: 16, fontWeight: '600', textAlign: 'center', padding: 12 },
   pressed: { opacity: 0.75 },
 });

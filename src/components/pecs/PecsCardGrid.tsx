@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { ArrowIcon, PecsPlaceholder } from './PecsIcons';
 import type { PecsCard } from './types';
+import { CATALOG_BACKGROUND, readableTextColor } from '../../catalog/color';
 
 export type PecsCardLayout = {
   width: number;
@@ -40,6 +41,7 @@ type PecsCardGridProps<T> = {
   listLabel?: string;
   footer?: ReactNode;
   largeNavigation?: boolean;
+  backgroundColor?: string;
 };
 
 const GRID_VERTICAL_PADDING = 4;
@@ -50,7 +52,8 @@ const LANDSCAPE_LABEL_LINE_HEIGHT = 28;
 
 export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'> & { image?: PecsCard['image'] }>({ cards, onSelectCard, renderCard,
   pagination, previousLabel = 'Kartu sebelumnya', nextLabel = 'Kartu berikutnya',
-  listLabel = 'Daftar kartu PECS', footer, largeNavigation = false }: PecsCardGridProps<T>) {
+  listLabel = 'Daftar kartu PECS', footer, largeNavigation = false,
+  backgroundColor = CATALOG_BACKGROUND }: PecsCardGridProps<T>) {
   const scrollViewRef = useRef<ElementRef<typeof ScrollView>>(null);
   const [scrollY, setScrollY] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
@@ -79,6 +82,7 @@ export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'> & { image?:
   const arrowIconSize = largeNavigation
     ? (isLandscape ? 36 : isTablet ? 48 : 40)
     : isLandscape ? 28 : isTablet ? 40 : 36;
+  const disabledArrowColor = readableTextColor(backgroundColor);
 
   // Reset scroll to top whenever the cards list changes (e.g. category changed)
   useEffect(() => {
@@ -140,7 +144,7 @@ export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'> & { image?:
         styles.container,
         isTablet && styles.containerTablet,
         isLandscape && styles.containerLandscape,
-        { paddingHorizontal: horizontalPadding },
+        { paddingHorizontal: horizontalPadding, backgroundColor },
       ]}
     >
       {/* Top Wide Up Arrow */}
@@ -158,11 +162,11 @@ export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'> & { image?:
           largeNavigation && styles.wideArrowButtonLarge,
           largeNavigation && isTablet && styles.wideArrowButtonLargeTablet,
           largeNavigation && isLandscape && styles.wideArrowButtonLargeLandscape,
-          !canGoUp && styles.arrowDisabled,
+          !canGoUp && [styles.arrowDisabled, { borderColor: disabledArrowColor }],
           pressed && canGoUp && styles.pressed,
         ]}
       >
-        <ArrowIcon direction="up" size={arrowIconSize} color={canGoUp ? '#111827' : '#9CA3AF'} />
+        <ArrowIcon direction="up" size={arrowIconSize} color={canGoUp ? '#111827' : disabledArrowColor} />
       </Pressable>
 
       {/* Scrollable Responsive Cards Grid */}
@@ -231,11 +235,11 @@ export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'> & { image?:
           largeNavigation && styles.wideArrowButtonLarge,
           largeNavigation && isTablet && styles.wideArrowButtonLargeTablet,
           largeNavigation && isLandscape && styles.wideArrowButtonLargeLandscape,
-          !canGoDown && styles.arrowDisabled,
+          !canGoDown && [styles.arrowDisabled, { borderColor: disabledArrowColor }],
           pressed && canGoDown && styles.pressed,
         ]}
       >
-        <ArrowIcon direction="down" size={arrowIconSize} color={canGoDown ? '#111827' : '#9CA3AF'} />
+        <ArrowIcon direction="down" size={arrowIconSize} color={canGoDown ? '#111827' : disabledArrowColor} />
       </Pressable>
     </View>
   );
@@ -244,7 +248,6 @@ export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'> & { image?:
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#3F4940',
     paddingVertical: 12,
   },
   containerTablet: {
@@ -261,7 +264,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: '#9CA3AF',
+    borderColor: '#6B7280',
   },
   wideArrowButtonTablet: {
     height: 56,
@@ -279,10 +282,10 @@ const styles = StyleSheet.create({
   wideArrowButtonLargeLandscape: {
     height: 60,
   },
+  // Hollow, because a filled disabled button stands out more than the active one on light backgrounds.
   arrowDisabled: {
-    backgroundColor: '#4B5563',
-    borderColor: '#374151',
-    opacity: 0.45,
+    backgroundColor: 'transparent',
+    opacity: 0.3,
   },
   gridScrollView: {
     flex: 1,
@@ -302,7 +305,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: CARD_BORDER_WIDTH,
-    borderColor: '#E5E7EB',
+    borderColor: '#6B7280',
     minHeight: 160,
   },
   cardTablet: {
