@@ -30,18 +30,13 @@ type PecsCardGridProps<T> = {
   cards: T[];
   onSelectCard?: (card: T) => void;
   renderCard?: (card: T, layout: PecsCardLayout) => ReactNode;
-  pagination?: {
-    hasPreviousPage: boolean;
-    hasNextPage: boolean;
-    onPreviousPage: () => void;
-    onNextPage: () => void;
-  };
   previousLabel?: string;
   nextLabel?: string;
   listLabel?: string;
   footer?: ReactNode;
   largeNavigation?: boolean;
   backgroundColor?: string;
+  resetScrollOnCardsChange?: boolean;
 };
 
 const GRID_VERTICAL_PADDING = 4;
@@ -51,9 +46,9 @@ const LANDSCAPE_LABEL_MARGIN = 6;
 const LANDSCAPE_LABEL_LINE_HEIGHT = 28;
 
 export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'> & { image?: PecsCard['image'] }>({ cards, onSelectCard, renderCard,
-  pagination, previousLabel = 'Kartu sebelumnya', nextLabel = 'Kartu berikutnya',
+  previousLabel = 'Kartu sebelumnya', nextLabel = 'Kartu berikutnya',
   listLabel = 'Daftar kartu PECS', footer, largeNavigation = false,
-  backgroundColor = CATALOG_BACKGROUND }: PecsCardGridProps<T>) {
+  backgroundColor = CATALOG_BACKGROUND, resetScrollOnCardsChange = true }: PecsCardGridProps<T>) {
   const scrollViewRef = useRef<ElementRef<typeof ScrollView>>(null);
   const [scrollY, setScrollY] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
@@ -84,18 +79,16 @@ export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'> & { image?:
     : isLandscape ? 28 : isTablet ? 40 : 36;
   const disabledArrowColor = readableTextColor(backgroundColor);
 
-  // Reset scroll to top whenever the cards list changes (e.g. category changed)
+  // The catalog editor opts out: every save reloads the cards, and the user must keep their place.
   useEffect(() => {
-    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
-  }, [cards]);
+    if (resetScrollOnCardsChange) scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+  }, [cards, resetScrollOnCardsChange]);
 
-  const canScrollUp = scrollY > 4;
-  const canScrollDown =
+  const canGoUp = scrollY > 4;
+  const canGoDown =
     containerHeight > 0
       ? contentHeight > containerHeight + 4 && scrollY < contentHeight - containerHeight - 4
       : cards.length > 4;
-  const canGoUp = canScrollUp || pagination?.hasPreviousPage === true;
-  const canGoDown = canScrollDown || pagination?.hasNextPage === true;
   const cardLayout: PecsCardLayout = {
     width: cardWidth,
     imageSize: placeholderSize,
@@ -119,7 +112,6 @@ export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'> & { image?:
 
   const handleUp = () => {
     if (!canGoUp) return;
-    if (!canScrollUp) { pagination?.onPreviousPage(); return; }
     const scrollStep = Math.max(160, containerHeight * 0.75);
     const targetY = Math.max(0, scrollY - scrollStep);
     scrollViewRef.current?.scrollTo({ y: targetY, animated: true });
@@ -127,7 +119,6 @@ export function PecsCardGrid<T extends Pick<PecsCard, 'id' | 'name'> & { image?:
 
   const handleDown = () => {
     if (!canGoDown) return;
-    if (!canScrollDown) { pagination?.onNextPage(); return; }
     const scrollStep = Math.max(160, containerHeight * 0.75);
     const maxScroll = Math.max(0, contentHeight - containerHeight);
     const targetY = Math.min(maxScroll, scrollY + scrollStep);

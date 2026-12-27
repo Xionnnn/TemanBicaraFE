@@ -1,9 +1,8 @@
-import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useMemo, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo } from 'react';
 import { Plus } from 'lucide-react-native';
 import { resolveAssetImage } from '../../catalog/images';
 import { readableTextColor } from '../../catalog/color';
-import { pageWithFixedSlots } from '../../catalog/paging';
 import type { CatalogAsset } from '../../catalog/types';
 import { PecsCardGrid } from '../pecs/PecsCardGrid';
 import { PecsPlaceholder } from '../pecs/PecsIcons';
@@ -18,18 +17,11 @@ type Props = {
 type GridEntry = CatalogAsset | { id: string; name: string; kind: 'create' };
 
 export function CatalogAssetGrid({ assets, onCreate, onEdit, backgroundColor }: Props) {
-  const [requestedPage, setRequestedPage] = useState(0);
-  const { width } = useWindowDimensions();
-  const slots = width >= 600 ? 8 : 4;
-  const { items, page, totalPages } = useMemo(() => pageWithFixedSlots(assets, requestedPage, slots, onCreate ? 1 : 0),
-    [assets, requestedPage, slots, onCreate]);
   const entries = useMemo<GridEntry[]>(() => onCreate
-    ? [{ id: 'create-word', name: 'Tambah kata', kind: 'create' }, ...items] : items, [items, onCreate]);
+    ? [{ id: 'create-word', name: 'Tambah kata', kind: 'create' }, ...assets] : assets, [assets, onCreate]);
 
-  return <PecsCardGrid cards={entries} largeNavigation backgroundColor={backgroundColor}
-    previousLabel="Halaman gambar sebelumnya" nextLabel="Halaman gambar berikutnya" listLabel="Daftar gambar dalam kamus"
-    pagination={{ hasPreviousPage: page > 0, hasNextPage: page < totalPages - 1,
-      onPreviousPage: () => setRequestedPage(page - 1), onNextPage: () => setRequestedPage(page + 1) }}
+  return <PecsCardGrid cards={entries} largeNavigation backgroundColor={backgroundColor} resetScrollOnCardsChange={false}
+    previousLabel="Gambar sebelumnya" nextLabel="Gambar berikutnya" listLabel="Daftar gambar dalam kamus"
     footer={assets.length === 0 ? <Text style={[styles.empty, { color: readableTextColor(backgroundColor) }]}>Kamus ini belum berisi gambar.</Text> : undefined}
     renderCard={(entry, layout) => {
       if ('kind' in entry) return (

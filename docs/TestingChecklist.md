@@ -827,7 +827,7 @@ node --test scripts/*.test.cjs
 
 Focused suites are `scripts/activity-events.test.cjs`,
 `scripts/database-schema.test.cjs`, `scripts/local-flows.test.cjs`,
-`scripts/catalog-store.test.cjs`, `scripts/catalog-paging.test.cjs`,
+`scripts/catalog-store.test.cjs`, `scripts/catalog-grid.test.cjs`,
 `scripts/auth-api.test.cjs`, `scripts/auth-session.test.cjs`, and
 `scripts/classes-api.test.cjs`, plus `scripts/sync.test.cjs`.
 

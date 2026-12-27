@@ -1,5 +1,23 @@
 # Implementation Status
 
+December 28, 2026 catalog editor scrolling (items 8 and 9): Pengaturan Katalog now shows
+every picture of a dictionary in one list that scrolls by touch and with the up/down
+arrows, like Katalog Gambar. This replaces the "on hold" status of items 8 and 9 in the
+note below and the November 29 rule of eight tablet and four phone slots per page. The
+add-word card appears once, first in the list; `asset default` still has none. The scroll
+position stays when a dialog opens or closes and after editing, resetting or deleting a
+picture or editing the open dictionary. It returns to the top after adding a word and when
+the open dictionary is switched, created or deleted. The unused paging helper and its tests
+are removed. Katalog Gambar behavior, storage, APIs and dependencies are unchanged.
+
+Tested on desktop: TypeScript, Expo lint and all 207 desktop tests, including five new grid
+tests. A browser simulation of the real screen with DOM adapters and an in-memory catalog
+confirmed the scroll rules above, and reaching the last of 98 pictures with the arrows, at
+phone and tablet landscape sizes. Still to check on devices: touch scrolling, position after
+typing in a dialog with the keyboard open, and smoothness with 98 pictures. All cards render
+at once and the grid re-renders on each scroll event; if it stutters, keep the scroll offset
+in a ref and update state only when an arrow changes between enabled and disabled.
+
 December 28, 2026 UI feedback fixes (items 1 to 6): the catalog and Pengaturan Katalog
 backgrounds follow the selected dictionary color, with #3F4940 kept for loading, error,
 missing and invalid colors. Dictionary tabs are filled with their color; the selected tab

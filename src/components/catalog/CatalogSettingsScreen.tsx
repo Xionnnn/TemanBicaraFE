@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -31,6 +31,7 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
   const [creating, setCreating] = useState(false);
   const [gridRevision, setGridRevision] = useState(0);
   const [notice, setNotice] = useState('');
+  const openCreateWord = useCallback(() => setCreating(true), []);
 
   const goHome = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
@@ -50,14 +51,13 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
     } catch {
       refreshed = false;
     }
-    // Back to the first grid page, where the new card is.
+    // Remounts the grid at the top, where the new card is.
     setGridRevision((value) => value + 1);
     return { label, refreshed };
   };
   async function reloadSaved() {
     try { await refresh(); setNotice(''); }
     catch { setNotice('Perubahan sudah tersimpan. Buka ulang katalog untuk memperbarui tampilan.'); }
-    setGridRevision(value => value + 1);
   }
   async function saveDictionary(request: DictionarySave, create: boolean) {
     await controller.withAccount(accountId, storage => saveAccountDictionary(storage, request, create));
@@ -126,7 +126,7 @@ export function CatalogSettingsScreen({ accountId }: { accountId: string }) {
               <CatalogAssetGrid
                 key={`${selected.id}:${gridRevision}`}
                 assets={catalog.assetsByDictionary[selected.id] ?? []}
-                onCreate={selected.isProtected ? undefined : () => setCreating(true)}
+                onCreate={selected.isProtected ? undefined : openCreateWord}
                 onEdit={setEditingAsset}
                 backgroundColor={backgroundColor}
               />
