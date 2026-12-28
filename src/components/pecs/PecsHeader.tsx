@@ -23,7 +23,6 @@ export function PecsHeader({
 
   return (
     <View style={[styles.header, isTablet && styles.headerTablet, isLandscape && styles.headerLandscape]}>
-      {/* Left: Home button */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Kembali ke Beranda"
@@ -33,51 +32,48 @@ export function PecsHeader({
           styles.button,
           isTablet && styles.buttonTablet,
           isLandscape && styles.buttonLandscape,
+          isTablet && styles.homeTablet,
           pressed && styles.pressed,
         ]}
       >
         <HomeIcon size={iconSize} color="#111827" />
       </Pressable>
 
-      <View style={[styles.rightGroup, isTablet && styles.rightGroupTablet]}>
-        {/* Middle-Right: Trash button */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Hapus semua kartu di kalimat"
-          accessibilityHint="Mengosongkan baris kalimat di atas"
-          accessibilityState={{ disabled: isStripEmpty }}
-          disabled={isStripEmpty}
-          onPress={onClearStrip}
-          style={({ pressed }) => [
-            styles.button,
-            isTablet && styles.buttonTablet,
-            isLandscape && styles.buttonLandscape,
-            isStripEmpty && styles.disabled,
-            pressed && !isStripEmpty && styles.pressed,
-          ]}
-        >
-          <TrashIcon size={iconSize} color={isStripEmpty ? '#9CA3AF' : '#111827'} />
-        </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Hapus semua kartu di kalimat"
+        accessibilityHint="Mengosongkan baris kalimat di atas"
+        accessibilityState={{ disabled: isStripEmpty }}
+        disabled={isStripEmpty}
+        onPress={onClearStrip}
+        style={({ pressed }) => [
+          styles.button,
+          isTablet && styles.buttonTablet,
+          isLandscape && styles.buttonLandscape,
+          isStripEmpty && styles.disabled,
+          pressed && !isStripEmpty && styles.pressed,
+        ]}
+      >
+        <TrashIcon size={iconSize} color={isStripEmpty ? '#9CA3AF' : '#111827'} />
+      </Pressable>
 
-        {/* Far-Right: Speak button */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Putar suara kalimat"
-          accessibilityHint="Membacakan kartu-kartu yang telah dipilih"
-          accessibilityState={{ disabled: isStripEmpty || isSpeechBusy, busy: isSpeechBusy }}
-          disabled={isStripEmpty || isSpeechBusy}
-          onPress={onSpeakSentence}
-          style={({ pressed }) => [
-            styles.button,
-            isTablet && styles.buttonTablet,
-            isLandscape && styles.buttonLandscape,
-            (isStripEmpty || isSpeechBusy) && styles.disabled,
-            pressed && !isStripEmpty && !isSpeechBusy && styles.pressed,
-          ]}
-        >
-          <SpeakerIcon size={iconSize} color={isStripEmpty || isSpeechBusy ? '#9CA3AF' : '#111827'} />
-        </Pressable>
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Putar suara kalimat"
+        accessibilityHint="Membacakan kartu-kartu yang telah dipilih"
+        accessibilityState={{ disabled: isStripEmpty || isSpeechBusy, busy: isSpeechBusy }}
+        disabled={isStripEmpty || isSpeechBusy}
+        onPress={onSpeakSentence}
+        style={({ pressed }) => [
+          styles.button,
+          isTablet && styles.buttonTablet,
+          isLandscape && styles.buttonLandscape,
+          (isStripEmpty || isSpeechBusy) && styles.disabled,
+          pressed && !isStripEmpty && !isSpeechBusy && styles.pressed,
+        ]}
+      >
+        <SpeakerIcon size={iconSize} color={isStripEmpty || isSpeechBusy ? '#9CA3AF' : '#111827'} />
+      </Pressable>
     </View>
   );
 }
@@ -87,23 +83,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 24,
     paddingVertical: 12,
     backgroundColor: '#F3F4F6',
   },
   headerTablet: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 40,
     paddingVertical: 14,
+    gap: 40,
   },
   headerLandscape: {
     paddingVertical: 6,
   },
-  rightGroup: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  rightGroupTablet: {
-    gap: 16,
+  // Takes the free space, which keeps clear and speak grouped on the right.
+  homeTablet: {
+    marginRight: 'auto',
   },
   button: {
     width: 68,
