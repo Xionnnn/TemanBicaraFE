@@ -1,5 +1,18 @@
 # Implementation Status
 
+December 30, 2026 tablet rotation: tablets may now be used in portrait and landscape and
+follow the system rotation setting. Phones still stay in portrait. This replaces the tablet
+rules in the orientation note below. `src/orientation.ts` keeps the same 600 dp check but
+requests the default orientation on tablets. `plugins/withTabletOrientation.js` and its
+Android 16 manifest property are removed: with no tablet lock to protect they have no
+purpose, and the API 37 recheck no longer applies. The expo-screen-orientation native module
+still needs a new APK and must not ship as an OTA update to older APKs.
+
+Tested on desktop: TypeScript, Expo lint and all 212 desktop tests, including five
+orientation tests. A browser simulation with DOM adapters rotated both catalog screens
+between 1280x800 and 800x1280. Rotation on real phones and tablets is not checked yet; see
+BB-UX-03 in the [blackbox checklist](BlackboxTestingChecklist.md).
+
 December 30, 2026 Android orientation lock: phones stay in portrait and tablets in
 landscape, including a 180-degree turn between the two landscape directions, on every
 screen and dialog. A device counts as a tablet when the shorter side of its screen is at

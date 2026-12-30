@@ -3,7 +3,6 @@ const { test } = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require('typescript');
-const configPlugins = require('expo/config-plugins');
 
 function load(file, mocks) {
   const filename = path.resolve(__dirname, '..', file);
@@ -14,7 +13,7 @@ function load(file, mocks) {
   new Function('require', 'module', 'exports', compiled)(name => name in mocks ? mocks[name] : require(name), module, module.exports);
   return module.exports;
 }
-const OrientationLock = { PORTRAIT_UP: 'PORTRAIT_UP', LANDSCAPE: 'LANDSCAPE' };
+const OrientationLock = { DEFAULT: 'DEFAULT', PORTRAIT_UP: 'PORTRAIT_UP' };
 function setup({ os = 'android', screen = { width: 360, height: 800 }, lockAsync } = {}) {
   const locks = [], sources = [];
   const orientation = load('src/orientation.ts', {
@@ -24,22 +23,23 @@ function setup({ os = 'android', screen = { width: 360, height: 800 }, lockAsync
   return { ...orientation, locks, sources };
 }
 
-test('phones are portrait and tablets are landscape however the device is held', () => {
-  const { deviceOrientation } = setup();
-  for (const [width, height] of [[360, 800], [800, 360]]) assert.equal(deviceOrientation(width, height), 'portrait');
-  for (const [width, height] of [[1280, 800], [800, 1280], [960, 600]]) assert.equal(deviceOrientation(width, height), 'landscape');
+test('phones and tablets are told apart however the device is held', () => {
+  const { isTabletScreen } = setup();
+  for (const [width, height] of [[360, 800], [800, 360]]) assert.equal(isTabletScreen(width, height), false);
+  for (const [width, height] of [[1280, 800], [800, 1280], [960, 600]]) assert.equal(isTabletScreen(width, height), true);
 });
 
 test('the shorter side separates phones from tablets at 600 dp', () => {
-  const { deviceOrientation } = setup();
-  assert.equal(deviceOrientation(599, 960), 'portrait');
-  assert.equal(deviceOrientation(960, 599), 'portrait');
-  assert.equal(deviceOrientation(600, 960), 'landscape');
+  const { isTabletScreen } = setup();
+  assert.equal(isTabletScreen(599, 960), false);
+  assert.equal(isTabletScreen(960, 599), false);
+  assert.equal(isTabletScreen(600, 960), true);
 });
 
-test('Android locks once from the full screen size', async () => {
-  for (const [screen, expected] of [[{ width: 800, height: 360 }, 'PORTRAIT_UP'], [{ width: 800, height: 1280 }, 'LANDSCAPE']]) {
-    const { lockDeviceOrientation, locks, sources } = setup({ screen });
+test('Android phones lock to portrait and tablets rotate freely', async () => {
+  for (const [width, height, expected] of [[360, 800, 'PORTRAIT_UP'], [800, 360, 'PORTRAIT_UP'],
+    [800, 1280, 'DEFAULT'], [1280, 800, 'DEFAULT']]) {
+    const { lockDeviceOrientation, locks, sources } = setup({ screen: { width, height } });
     await lockDeviceOrientation();
     assert.deepEqual(locks, [expected]);
     assert.deepEqual(sources, ['screen']);
@@ -61,20 +61,4 @@ test('a failed lock never reaches the app', async () => {
   const thrown = setup({ lockAsync: () => { calls++; throw new Error('no native module'); } });
   await assert.doesNotReject(thrown.lockDeviceOrientation());
   assert.equal(calls, 2);
-});
-
-test('the config plugin adds the Android 16 property to MainActivity only once', () => {
-  const withTabletOrientation = load('plugins/withTabletOrientation.js', {
-    'expo/config-plugins': { ...configPlugins, withAndroidManifest: (config, action) => action(config) },
-  });
-  const other = { $: { 'android:name': 'other.property', 'android:value': 'kept' } };
-  const property = { $: { 'android:name': 'android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY', 'android:value': 'true' } };
-  const activity = name => ({ $: { 'android:name': name } });
-  const config = { modResults: { manifest: { application: [{ $: { 'android:name': '.MainApplication' },
-    activity: [activity('.OtherActivity'), { ...activity('.MainActivity'), property: [other] }] }] } } };
-  const [otherActivity, mainActivity] = withTabletOrientation(config).modResults.manifest.application[0].activity;
-  assert.deepEqual(mainActivity.property, [other, property]);
-  withTabletOrientation(config);
-  assert.deepEqual(mainActivity.property, [other, property]);
-  assert.equal(otherActivity.property, undefined);
 });
