@@ -1,5 +1,27 @@
 # Implementation Status
 
+December 30, 2026 Android orientation lock: phones stay in portrait and tablets in
+landscape, including a 180-degree turn between the two landscape directions, on every
+screen and dialog. A device counts as a tablet when the shorter side of its screen is at
+least 600 dp. `RootLayout` applies the lock once at startup through `src/orientation.ts` and
+the new expo-screen-orientation 58.0.4 dependency, without waiting for account restore. A
+failed lock is ignored and the app stays usable. `orientation` in `app.json` stays `default`,
+because one value cannot serve both device types; a device held the other way can show that
+direction briefly at startup. iOS, layouts and existing landscape styles are unchanged.
+
+Android 16 ignores orientation locks on screens of 600 dp and up for apps targeting API 36,
+which this SDK does. The local config plugin `plugins/withTabletOrientation.js` adds the
+opt-out property to MainActivity so the tablet lock applies there. Android drops this opt-out
+for apps targeting API 37: recheck tablet orientation on every Expo SDK upgrade. The native
+module and the manifest property need a new APK and must not ship as an OTA update to older
+APKs.
+
+Tested on desktop: TypeScript, Expo lint, Android JavaScript export, all 213 desktop tests
+including six new orientation tests, and `expo config --type introspect`, which shows the
+property once in MainActivity. Expo Doctor passed 19/20 checks; the failure is still the
+version alignment of 12 existing packages. No device check has been made yet; see BB-UX-03
+in the [blackbox checklist](BlackboxTestingChecklist.md).
+
 December 28, 2026 catalog editor scrolling (items 8 and 9): Pengaturan Katalog now shows
 every picture of a dictionary in one list that scrolls by touch and with the up/down
 arrows, like Katalog Gambar. This replaces the "on hold" status of items 8 and 9 in the

@@ -706,10 +706,10 @@ perintah untuk membaca SQLite milik perangkat Siswa.
   - **Diharapkan:** Gambar beserta label terlihat; kategori dan panah navigasi dapat ditekan; tombol Buat Kamus memiliki jarak dari panah kiri; karakter password tidak memiliki spasi berlebihan.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
-- [ ] **BB-UX-03 (P1): Perubahan orientasi.** **[B]**
-  - **Catatan otomasi:** Perlu perangkat/build yang mendukung rotasi; perubahan orientasi dan state kemudian dapat dibantu otomasi.
-  - **Langkah/input:** Jika rotasi didukung build, ubah portrait/landscape saat modal berisi draft, saat daftar terbuka, dan setelah menyusun kalimat.
-  - **Diharapkan:** Layout menyesuaikan tanpa crash, penyimpanan ganda, atau menekan aksi otomatis. Catat batas orientasi build bila rotasi dikunci.
+- [ ] **BB-UX-03 (P1): Penguncian orientasi.** **[B]**
+  - **Catatan otomasi:** Perlu APK yang sudah memuat penguncian orientasi (perubahan 30 Desember 2026) di HP dan tablet, termasuk tablet Android 16; Expo Go tidak cukup. Rotasi perangkat dapat dibantu otomasi.
+  - **Langkah/input:** Aktifkan rotasi otomatis. Buka aplikasi saat perangkat dipegang tegak dan miring, lalu putar di halaman login, saat modal berisi draft, saat daftar terbuka, dan setelah menyusun kalimat. Ulangi setelah memilih foto dari galeri dan setelah kembali dari aplikasi lain.
+  - **Diharapkan:** HP tetap portrait. Tablet (sisi terpendek minimal 600 dp) tetap landscape dan boleh berputar 180 derajat antara dua arah landscape. Aplikasi memenuhi layar tanpa bidang hitam; draft dan kalimat tidak hilang, tanpa crash, penyimpanan ganda, atau aksi otomatis.
   - **Hasil:** Belum diuji. **Aktual/bukti:** Belum diisi.
 
 - [ ] **BB-UX-04 (P1): Ukuran teks sistem besar.** **[C]**

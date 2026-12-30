@@ -1,10 +1,12 @@
 import { NavigationBar } from 'expo-navigation-bar';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { ActivityIndicator, Platform, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../auth/AuthProvider';
 import { Action, styles } from '../components/AuthForm';
+import { lockDeviceOrientation } from '../orientation';
 
 function Routes() {
   const { snapshot, controller } = useAuth();
@@ -31,6 +33,7 @@ function Routes() {
 }
 
 export default function RootLayout() {
+  useEffect(() => { void lockDeviceOrientation(); }, []);
   return <SafeAreaProvider><AuthProvider>
     <StatusBar style="dark" hidden={Platform.OS === 'android'} />
     <NavigationBar style="dark" hidden />
