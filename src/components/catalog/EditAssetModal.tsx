@@ -33,7 +33,7 @@ export function EditAssetModal({ asset, pickImage, onSave, onClose }:
     description={stage === 'reset' ? 'Kembalikan nama dan gambar ke versi bawaan?'
       : `Hapus ${asset.name} dari seluruh kamus? Riwayat yang sudah tercatat tetap disimpan.`} onClose={close}>
     <Message>{save.error}</Message>
-    <DialogActions onCancel={close} onConfirm={() => persist(stage)} busy={save.busy}
+    <DialogActions destructive onCancel={close} onConfirm={() => persist(stage)} busy={save.busy}
       confirmLabel={stage === 'reset' ? 'Konfirmasi reset gambar' : 'Konfirmasi hapus gambar'} />
   </AppDialog>;
   return <AppDialog title="Modifikasi Gambar" description="Mengubah gambar atau kata penjelas" onClose={close}>

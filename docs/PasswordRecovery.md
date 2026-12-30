@@ -22,7 +22,15 @@ grant. Restarting the app requires requesting a new code; the backend challenge
 itself survives API restarts.
 
 The OTP dialog supports cancellation, code verification, and resend with the
-server-provided cooldown. Controls are disabled during submission and when
+server-provided cooldown. Updated December 19, 2026: the screen always verifies with
+the ticket from the latest send response. A 429 `resend_wait` carries the server's
+current ticket, and the screen replaces its stored ticket with it. This recovers
+when an earlier response was lost (for example a network timeout) after the server
+had already issued a new code. The API now sends the email in the background and
+answers immediately, so `forgotPassword` uses the default 15-second request timeout;
+the temporary 60-second timeout was removed. The API no longer returns 503
+`email_delivery_failed` for recovery: if no email arrives, the user resends after
+the cooldown. Controls are disabled during submission and when
 connectivity is unavailable. All requests still handle API/network errors because
 connectivity state is only a hint. Invalid/expired codes stay on the OTP screen.
 
@@ -65,6 +73,10 @@ mocked hooks, navigation, API responses, and timers. It covers submission-trigge
 expiration, the delayed return, validation/network failures, success, cancellation
 on leaving, and a late API response after navigation. These checks do not run the
 native UI or a live API.
+
+`node --test scripts/forgot-password.test.cjs` exercises the email/OTP screen the
+same way. It checks that a resend replaces the stored ticket and that, after a lost
+response, a `resend_wait` ticket is used for verification.
 
 TypeScript, lint, and platform export validate code and bundling. They do not
 establish native keyboard behavior, screen-reader focus, SMTP delivery, or a full

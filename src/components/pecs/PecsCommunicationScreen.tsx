@@ -8,6 +8,7 @@ import { PecsHeader } from './PecsHeader';
 import { SentenceStrip } from './SentenceStrip';
 import { useCatalog } from '../../catalog/useCatalog';
 import { resolveAssetImage } from '../../catalog/images';
+import { catalogBackground, readableTextColor } from '../../catalog/color';
 import { Action } from '../AuthForm';
 import { usePecsActivity } from '../../activity/usePecsActivity';
 import type { HistoryItem } from '../../activity/historyStore';
@@ -23,8 +24,11 @@ export function PecsCommunicationScreen({ accountId }: { accountId: string }) {
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const { state, retry } = useCatalog(accountId);
   const catalog = state.status === 'ready' ? state.catalog : null;
-  const selectedId = catalog?.dictionaries.find(dictionary => dictionary.id === selectedCategoryId)?.id
-    ?? catalog?.dictionaries[0]?.id ?? '';
+  const selected = catalog?.dictionaries.find(dictionary => dictionary.id === selectedCategoryId)
+    ?? catalog?.dictionaries[0];
+  const selectedId = selected?.id ?? '';
+  const backgroundColor = catalogBackground(selected?.color);
+  const textColor = readableTextColor(backgroundColor);
   const speech = useSentenceSpeech(accountId);
   const [settingsVisible, setSettingsVisible] = useState(false);
   const resetSentence = useCallback(() => {
@@ -81,7 +85,7 @@ export function PecsCommunicationScreen({ accountId }: { accountId: string }) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
-      <View style={styles.container}>
+      <View style={[styles.container, { backgroundColor }]}>
         {/* Top Header: Home, Trash, Speaker */}
         <PecsHeader
           onGoHome={() => { void speech.stop(); router.replace('/home'); }}
@@ -92,7 +96,7 @@ export function PecsCommunicationScreen({ accountId }: { accountId: string }) {
         />
 
         {SHOW_SPEECH_SETTINGS && <View style={styles.speechControls}>
-          <Text style={styles.speechStatus}>{speech.state.status === 'loading' ? 'Menyiapkan suara…'
+          <Text style={[styles.speechStatus, { color: textColor }]}>{speech.state.status === 'loading' ? 'Menyiapkan suara…'
             : speech.state.selectedId ? 'Suara Indonesia siap' : 'Suara Indonesia belum tersedia'}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Atur suara Bahasa Indonesia"
             disabled={speech.busy && speech.state.status !== 'loading'}
@@ -133,12 +137,12 @@ export function PecsCommunicationScreen({ accountId }: { accountId: string }) {
           largeTabletLandscape
         />
 
-        {state.status === 'loading' && <ActivityIndicator accessibilityLabel="Memuat katalog" color="#FFFFFF" />}
+        {state.status === 'loading' && <ActivityIndicator accessibilityLabel="Memuat katalog" color={textColor} />}
         {state.status === 'error' && <View style={{ padding: 16, gap: 8 }}>
-          <Text accessibilityRole="alert" style={{ color: '#FFFFFF' }}>Katalog belum dapat dimuat.</Text>
+          <Text accessibilityRole="alert" style={{ color: textColor }}>Katalog belum dapat dimuat.</Text>
           <Action title="Coba lagi" onPress={retry} />
         </View>}
-        {catalog && filteredCards.length === 0 && <Text style={{ color: '#FFFFFF', padding: 16, textAlign: 'center' }}>
+        {catalog && filteredCards.length === 0 && <Text style={{ color: textColor, padding: 16, textAlign: 'center' }}>
           {catalog.dictionaries.length ? 'Kamus ini belum berisi gambar.' : 'Belum ada kamus gambar.'}
         </Text>}
 
@@ -147,6 +151,7 @@ export function PecsCommunicationScreen({ accountId }: { accountId: string }) {
           cards={filteredCards}
           onSelectCard={handleSelectCard}
           largeNavigation
+          backgroundColor={backgroundColor}
         />
       </View>
     </SafeAreaView>
@@ -160,7 +165,6 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
-    backgroundColor: '#3F4940',
   },
   feedbackBanner: {
     backgroundColor: '#FEF3C7',
@@ -177,7 +181,7 @@ const styles = StyleSheet.create({
   },
   activityError: { color: '#FFFFFF', backgroundColor: '#3F4940', padding: 8, fontSize: 16 },
   speechControls: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingHorizontal: 12, paddingVertical: 4 },
-  speechStatus: { color: '#FFFFFF', fontSize: 16, flexGrow: 1, flexShrink: 1, flexBasis: 160 },
+  speechStatus: { fontSize: 16, flexGrow: 1, flexShrink: 1, flexBasis: 160 },
   settingsButton: { minHeight: 48, minWidth: 100, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12,
     backgroundColor: '#F3F4F6', borderRadius: 8 },
   settingsText: { color: '#17202E', fontSize: 16, fontWeight: '700' },

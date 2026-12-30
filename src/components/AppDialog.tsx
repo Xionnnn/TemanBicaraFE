@@ -45,17 +45,24 @@ export function AppDialog({ title, description, onClose, children, icon }:
   );
 }
 
-export function DialogActions({ onCancel, onConfirm, confirmLabel, disabled = false, busy = false }:
-  { onCancel: () => void; onConfirm: () => void; confirmLabel: string; disabled?: boolean; busy?: boolean }) {
+export function DialogActions({ onCancel, onConfirm, confirmLabel, disabled = false, busy = false, destructive = false }:
+  { onCancel: () => void; onConfirm: () => void; confirmLabel: string; disabled?: boolean; busy?: boolean;
+    destructive?: boolean }) {
+  const cancel = (
+    <DialogButton label="Batal" onPress={onCancel} disabled={busy} style={[styles.action, styles.cancel]}>
+      <X size={30} color="#111827" strokeWidth={3} accessible={false} />
+    </DialogButton>
+  );
+  const confirm = (
+    <DialogButton label={confirmLabel} onPress={onConfirm} disabled={disabled || busy} state={{ busy }}
+      style={[styles.action, styles.confirm]}>
+      <Check size={30} color="#111827" strokeWidth={3} accessible={false} />
+    </DialogButton>
+  );
+  // Element order, not row-reverse, so TalkBack reads the buttons as they appear.
   return (
     <View style={styles.actions}>
-      <DialogButton label="Batal" onPress={onCancel} disabled={busy} style={[styles.action, styles.cancel]}>
-        <X size={30} color="#111827" strokeWidth={3} accessible={false} />
-      </DialogButton>
-      <DialogButton label={confirmLabel} onPress={onConfirm} disabled={disabled || busy} state={{ busy }}
-        style={[styles.action, styles.confirm]}>
-        <Check size={30} color="#111827" strokeWidth={3} accessible={false} />
-      </DialogButton>
+      {destructive ? <>{confirm}{cancel}</> : <>{cancel}{confirm}</>}
     </View>
   );
 }

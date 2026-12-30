@@ -14,6 +14,7 @@ import {
 import { ArrowIcon, PecsPlaceholder } from './PecsIcons';
 import type { PecsCategory } from './types';
 import { resolveDictionaryImage } from '../../catalog/images';
+import { catalogBackground, readableTextColor } from '../../catalog/color';
 
 type CategoryBarProps = {
   categories: PecsCategory[];
@@ -129,6 +130,8 @@ export function CategoryBar({
         {categories.map((cat) => {
           const isSelected = cat.id === selectedCategoryId;
           const image = resolveDictionaryImage(cat);
+          const tabColor = catalogBackground(cat.color);
+          const labelColor = readableTextColor(tabColor);
           return (
             <View key={cat.id}>
               <Pressable
@@ -141,15 +144,15 @@ export function CategoryBar({
                   isTablet && styles.categoryCardTablet,
                   useLargeCategories && styles.categoryCardLarge,
                   renderCategoryAccessory && styles.editableCategory,
-                  isSelected && styles.categorySelected,
+                  { backgroundColor: tabColor, borderColor: isSelected ? labelColor : 'transparent' },
                   pressed && styles.pressed,
                 ]}
               >
                 {image ? <Image source={image} resizeMode="contain" resizeMethod="resize"
-                  accessible={false} style={{ width: placeholderSize, height: placeholderSize, backgroundColor: cat.color }} /> : <PecsPlaceholder
+                  accessible={false} style={{ width: placeholderSize, height: placeholderSize }} /> : <PecsPlaceholder
                   size={placeholderSize}
-                  lineColor={isSelected ? '#111827' : '#6B7280'}
-                  backgroundColor={cat.color}
+                  lineColor={labelColor}
+                  backgroundColor={tabColor}
                 />}
                 <Text
                   numberOfLines={1}
@@ -159,6 +162,7 @@ export function CategoryBar({
                     isLandscape && styles.categoryLabelLandscape,
                     useLargeCategories && styles.categoryLabelLarge,
                     isSelected && styles.categoryLabelSelected,
+                    { color: labelColor },
                   ]}
                 >
                   {cat.name}
@@ -249,37 +253,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     gap: 12,
   },
+  // Border plus padding matches the previous selected tab, so the bar and the cards below keep their size.
   categoryCard: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    paddingHorizontal: 6.5,
     borderRadius: 8,
-    backgroundColor: 'transparent',
+    borderWidth: 3,
     minWidth: 72,
   },
   categoryCardTablet: {
     minWidth: 88,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 10.5,
+    paddingVertical: 4.5,
   },
   categoryCardLarge: {
     minWidth: 112,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: 14.5,
+    paddingVertical: 6.5,
   },
   editableCategory: {
-    paddingRight: 52,
-  },
-  categorySelected: {
-    backgroundColor: '#4B5563',
-    borderWidth: 1.5,
-    borderColor: '#F3F4F6',
+    paddingRight: 50.5,
   },
   categoryLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#D1D5DB',
     marginTop: 4,
     textAlign: 'center',
   },
@@ -295,7 +294,6 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   categoryLabelSelected: {
-    color: '#FFFFFF',
     fontWeight: '700',
   },
   pressed: {

@@ -1,5 +1,8 @@
-import { useRef, type ElementRef } from 'react';
+import { useRef, useState, type ElementRef } from 'react';
 import {
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Pressable,
   Image,
   ScrollView,
@@ -9,6 +12,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { PecsPlaceholder } from './PecsIcons';
+import { getScrollIndicator } from './scrollIndicator';
 import type { SentenceItem } from './types';
 
 type SentenceStripProps = {
@@ -18,10 +22,27 @@ type SentenceStripProps = {
 
 export function SentenceStrip({ items, onRemoveItem }: SentenceStripProps) {
   const scrollRef = useRef<ElementRef<typeof ScrollView>>(null);
+  const [scrollX, setScrollX] = useState(0);
+  const [contentWidth, setContentWidth] = useState(0);
+  const [containerWidth, setContainerWidth] = useState(0);
   const { width, height } = useWindowDimensions();
   const isTablet = width >= 600;
   const isLandscape = width > height;
   const placeholderSize = isLandscape ? 44 : isTablet ? 68 : 58;
+  const indicator = getScrollIndicator(scrollX, contentWidth, containerWidth);
+
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    setScrollX(event.nativeEvent.contentOffset.x);
+  };
+
+  const handleContentSizeChange = (contentWidthParam: number) => {
+    setContentWidth(contentWidthParam);
+    scrollRef.current?.scrollToEnd({ animated: true });
+  };
+
+  const handleLayout = (event: LayoutChangeEvent) => {
+    setContainerWidth(event.nativeEvent.layout.width);
+  };
 
   return (
     <View style={[styles.container, isTablet && styles.containerTablet, isLandscape && styles.containerLandscape]}>
@@ -29,11 +50,12 @@ export function SentenceStrip({ items, onRemoveItem }: SentenceStripProps) {
         ref={scrollRef}
         horizontal
         showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={handleScroll}
+        onContentSizeChange={handleContentSizeChange}
+        onLayout={handleLayout}
         contentContainerStyle={[styles.scrollContent, isTablet && styles.scrollContentTablet,
           isLandscape && styles.scrollContentLandscape]}
-        onContentSizeChange={() => {
-          scrollRef.current?.scrollToEnd({ animated: true });
-        }}
       >
         {items.length === 0 ? (
           <View style={[styles.emptyContainer, isLandscape && styles.emptyContainerLandscape]}>
@@ -73,9 +95,10 @@ export function SentenceStrip({ items, onRemoveItem }: SentenceStripProps) {
         )}
       </ScrollView>
 
-      {/* Wireframe's bottom indicator bar */}
+      {/* The track keeps its height when the thumb is hidden, so the layout does not shift. */}
       <View style={styles.indicatorTrack}>
-        <View style={[styles.indicatorThumb, isTablet && styles.indicatorThumbTablet]} />
+        {indicator.visible && <View style={[styles.indicatorThumb,
+          { width: indicator.width, transform: [{ translateX: indicator.offset }] }]} />}
       </View>
     </View>
   );
@@ -169,15 +192,10 @@ const styles = StyleSheet.create({
     height: 4,
     backgroundColor: '#E5E7EB',
     width: '100%',
-    alignItems: 'center',
   },
   indicatorThumb: {
-    width: 60,
     height: 4,
     backgroundColor: '#9CA3AF',
     borderRadius: 2,
-  },
-  indicatorThumbTablet: {
-    width: 90,
   },
 });

@@ -36,6 +36,35 @@ export function rgbToHex(channels: RgbColor) {
     .toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 
+export const CATALOG_BACKGROUND = '#3F4940';
+const DARK_TEXT = '#111827', LIGHT_TEXT = '#FFFFFF';
+
+export function catalogBackground(color?: string | null) {
+  return color && hexToRgb(color) ? color.trim() : CATALOG_BACKGROUND;
+}
+
+function luminance(channels: RgbColor) {
+  const [r, g, b] = channels.map(channel => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+// WCAG 2 contrast ratio, from 1 to 21; null when either color is not #RRGGBB.
+export function contrastRatio(first: string, second: string) {
+  const a = hexToRgb(first), b = hexToRgb(second);
+  if (!a || !b) return null;
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+// An invalid color gets light text because catalogBackground falls back to a dark one.
+export function readableTextColor(background?: string | null) {
+  const dark = contrastRatio(background ?? '', DARK_TEXT), light = contrastRatio(background ?? '', LIGHT_TEXT);
+  return dark !== null && light !== null && dark > light ? DARK_TEXT : LIGHT_TEXT;
+}
+
 export function hueAt(x: number, y: number) {
   return (Math.atan2(-y, x) * 180 / Math.PI + 360) % 360;
 }

@@ -38,6 +38,7 @@ test('catalog sends ordered custom-label snapshots and records only after playba
     './PecsHeader': { PecsHeader: Header }, './SentenceStrip': { SentenceStrip: placeholder('SentenceStrip') },
     '../../catalog/useCatalog': { useCatalog: () => ({ state: { status: 'ready', catalog: {
       dictionaries: [{ id: 'd' }], assetsByDictionary: { d: cards } } }, retry() {} }) },
+    '../../catalog/color': load('src/catalog/color.ts', {}),
     '../../catalog/images': { resolveAssetImage: card => card.path }, '../AuthForm': { Action: placeholder('Action') },
     '../../activity/usePecsActivity': { usePecsActivity: () => ({ error: '', select: item => selected.push(item),
       complete: items => completions.push(items), clear: () => { clears++; } }) },
@@ -49,6 +50,7 @@ test('catalog sends ordered custom-label snapshots and records only after playba
   });
   const tree = nodes(PecsCommunicationScreen({ accountId: 'account-a' }));
   const grid = tree.find(n => n.type === Grid).props, header = tree.find(n => n.type === Header).props;
+  assert.equal(grid.backgroundColor, '#3F4940');
   header.onSpeakSentence(); assert.equal(plays.length, 0);
   grid.onSelectCard(grid.cards[0]); grid.onSelectCard(grid.cards[1]); grid.onSelectCard(grid.cards[0]);
   header.onSpeakSentence(); assert.equal(plays[0].text, 'Ahihi mau makan Ahihi');

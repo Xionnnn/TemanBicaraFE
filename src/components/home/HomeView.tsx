@@ -186,7 +186,7 @@ export function HomeView() {
       </ScrollView>
       {logoutOpen && <AppDialog title="Keluar Akun?" description="Keluar dari akun dan kembali ke halaman masuk?"
         onClose={() => setLogoutOpen(false)}>
-        <DialogActions onCancel={() => setLogoutOpen(false)} onConfirm={handleLogout} confirmLabel="Konfirmasi keluar akun" />
+        <DialogActions destructive onCancel={() => setLogoutOpen(false)} onConfirm={handleLogout} confirmLabel="Konfirmasi keluar akun" />
       </AppDialog>}
     </SafeAreaView>
   );

@@ -44,6 +44,8 @@ export default function ForgotPasswordScreen() {
     submitting.current = true; setBusy(true); setError('');
     try { acceptChallenge(await authApi.forgotPassword(normalized)); }
     catch (failure) {
+      // 429 resend_wait carries the server's current ticket. Always switch to it: an earlier response may have
+      // been lost after the server issued a new code, leaving this screen with a stale ticket.
       if (failure instanceof ApiError && failure.recovery) acceptChallenge(failure.recovery);
       if (failure instanceof ApiError && failure.status === 429 && !failure.recovery) {
         deadline.current = Date.now() + (failure.resendAfter ?? 60) * 1000;

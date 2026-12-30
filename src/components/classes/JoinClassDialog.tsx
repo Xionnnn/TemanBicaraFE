@@ -31,7 +31,7 @@ export function JoinClassDialog({ accountId, onClose, onJoined }:
   }
   if (joined) return <AppDialog title="Berhasil Bergabung" description={`Anda sudah tergabung dalam ${joined.className}.`}
     onClose={() => onJoined(joined)}>
-    <DialogButton label="Konfirmasi berhasil bergabung" onPress={() => onJoined(joined)}>
+    <DialogButton label="Konfirmasi berhasil bergabung" onPress={() => onJoined(joined)} style={styles.okButton}>
       <Text style={styles.label}>OK</Text>
     </DialogButton>
   </AppDialog>;
@@ -60,4 +60,5 @@ const styles = StyleSheet.create({
   focused: { borderColor: '#111827' },
   error: { color: '#9B1C1C', fontSize: 15, lineHeight: 22 },
   note: { color: '#4B5563', fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  okButton: { backgroundColor: '#BDBDBD', borderColor: '#525252', padding: 12, minHeight: 52 },
 });

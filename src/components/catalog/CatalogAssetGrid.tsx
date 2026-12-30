@@ -1,8 +1,8 @@
-import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useMemo, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo } from 'react';
 import { Plus } from 'lucide-react-native';
 import { resolveAssetImage } from '../../catalog/images';
-import { pageWithFixedSlots } from '../../catalog/paging';
+import { readableTextColor } from '../../catalog/color';
 import type { CatalogAsset } from '../../catalog/types';
 import { PecsCardGrid } from '../pecs/PecsCardGrid';
 import { PecsPlaceholder } from '../pecs/PecsIcons';
@@ -12,23 +12,17 @@ type Props = {
   assets: CatalogAsset[];
   onCreate?: () => void;
   onEdit: (asset: CatalogAsset) => void;
+  backgroundColor: string;
 };
 type GridEntry = CatalogAsset | { id: string; name: string; kind: 'create' };
 
-export function CatalogAssetGrid({ assets, onCreate, onEdit }: Props) {
-  const [requestedPage, setRequestedPage] = useState(0);
-  const { width } = useWindowDimensions();
-  const slots = width >= 600 ? 8 : 4;
-  const { items, page, totalPages } = useMemo(() => pageWithFixedSlots(assets, requestedPage, slots, onCreate ? 1 : 0),
-    [assets, requestedPage, slots, onCreate]);
+export function CatalogAssetGrid({ assets, onCreate, onEdit, backgroundColor }: Props) {
   const entries = useMemo<GridEntry[]>(() => onCreate
-    ? [{ id: 'create-word', name: 'Tambah kata', kind: 'create' }, ...items] : items, [items, onCreate]);
+    ? [{ id: 'create-word', name: 'Tambah kata', kind: 'create' }, ...assets] : assets, [assets, onCreate]);
 
-  return <PecsCardGrid cards={entries} largeNavigation
-    previousLabel="Halaman gambar sebelumnya" nextLabel="Halaman gambar berikutnya" listLabel="Daftar gambar dalam kamus"
-    pagination={{ hasPreviousPage: page > 0, hasNextPage: page < totalPages - 1,
-      onPreviousPage: () => setRequestedPage(page - 1), onNextPage: () => setRequestedPage(page + 1) }}
-    footer={assets.length === 0 ? <Text style={styles.empty}>Kamus ini belum berisi gambar.</Text> : undefined}
+  return <PecsCardGrid cards={entries} largeNavigation backgroundColor={backgroundColor} resetScrollOnCardsChange={false}
+    previousLabel="Gambar sebelumnya" nextLabel="Gambar berikutnya" listLabel="Daftar gambar dalam kamus"
+    footer={assets.length === 0 ? <Text style={[styles.empty, { color: readableTextColor(backgroundColor) }]}>Kamus ini belum berisi gambar.</Text> : undefined}
     renderCard={(entry, layout) => {
       if ('kind' in entry) return (
         <Pressable accessibilityRole="button" accessibilityLabel="Tambah kata baru" onPress={onCreate}
@@ -57,6 +51,6 @@ export function CatalogAssetGrid({ assets, onCreate, onEdit }: Props) {
 
 const styles = StyleSheet.create({
   imageBox: { alignItems: 'center', justifyContent: 'center' },
-  empty: { width: '100%', fontSize: 16, fontWeight: '600', color: '#FFFFFF', textAlign: 'center', padding: 12 },
+  empty: { width: '100%', fontSize: 16, fontWeight: '600', textAlign: 'center', padding: 12 },
   pressed: { opacity: 0.75 },
 });
