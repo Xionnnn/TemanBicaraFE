@@ -14,6 +14,7 @@ type Dependencies = {
   readVoice(): Promise<string | null>;
   saveVoice(identifier: string): Promise<void>;
   automaticVoice?: boolean;
+  silentWithoutVoice?: boolean;
   timeoutMs?: number;
 };
 
@@ -76,7 +77,9 @@ export class PlaybackController {
         if (preferredId) this.publish({ selectedId: preferredId });
       });
     } catch {
-      if (this.current(generation)) this.publish({ status: 'error', voices: [], selectedId: null,
+      if (!this.current(generation)) return;
+      if (this.deps.silentWithoutVoice) this.publish({ status: 'ready', voices: [], selectedId: null, error: '' });
+      else this.publish({ status: 'error', voices: [], selectedId: null,
         error: 'Suara belum dapat disiapkan. Periksa pengaturan teks ke ucapan, lalu coba lagi.' });
     }
   };
@@ -95,7 +98,7 @@ export class PlaybackController {
 
   play = (text: string, accepted?: () => void): boolean => {
     if (!this.active || !this.deps.eligible() || this.isBusy() || !text.trim()) return false;
-    if (!this.state.selectedId) return false;
+    if (!this.state.selectedId && !this.deps.silentWithoutVoice) return false;
     if (text.length > this.deps.engine.maxLength) {
       this.publish({ error: 'Kalimat terlalu panjang untuk dibacakan. Kurangi jumlah kartu, lalu coba lagi.' });
       return false;
@@ -107,13 +110,33 @@ export class PlaybackController {
     return true;
   };
 
-  private async begin(generation: number, voice: string, text: string, accepted?: () => void) {
+  private async begin(generation: number, voice: string | null, text: string, accepted?: () => void) {
     try {
-      const voices = await this.within(this.deps.engine.voices());
+      const voices = await this.within(this.deps.engine.voices()).catch((error): SpeechVoice[] => {
+        if (this.deps.silentWithoutVoice && !voice) return [];
+        throw error;
+      });
       if (!this.current(generation)) return;
       const available = voices.filter(isIndonesian);
       const selected = this.deps.automaticVoice ? available[0]
         : available.find(candidate => candidate.identifier === voice) ?? available[0];
+      const accept = () => {
+        try { accepted?.(); }
+        catch { this.publish({ error: 'Aktivitas belum tersimpan. Suara tetap dapat digunakan.' }); }
+      };
+      if (!selected && this.deps.silentWithoutVoice) {
+        accept();
+        if (!this.current(generation)) return;
+        this.publish({ status: 'speaking', voices: [], selectedId: null });
+        // Roughly how long the device voice takes at rate 0.5.
+        this.startTimer = setTimeout(() => {
+          if (!this.current(generation)) return;
+          this.clearTimer();
+          ++this.generation;
+          this.publish({ status: 'ready', text: '', error: '' });
+        }, Math.max(1500, text.length * 140));
+        return;
+      }
       if (!selected) {
         this.publish({ status: 'error', voices: [], selectedId: null, text: '',
           error: 'Suara Indonesia tidak tersedia. Periksa pengaturan teks ke ucapan, lalu muat ulang suara.' });
@@ -128,8 +151,7 @@ export class PlaybackController {
         ++this.generation;
         this.publish({ status: error ? 'error' : 'ready', text: '', error });
       };
-      try { accepted?.(); }
-      catch { this.publish({ error: 'Aktivitas belum tersimpan. Suara tetap dapat digunakan.' }); }
+      accept();
       if (!this.current(generation)) return;
       this.startTimer = setTimeout(() => {
         if (this.current(generation)) void this.cancel('Suara belum mulai. Periksa voice dan volume perangkat, lalu coba lagi.');

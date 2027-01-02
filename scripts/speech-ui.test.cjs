@@ -25,9 +25,9 @@ function nodes(root) {
 const hooks = { ...React, useCallback: fn => fn, useMemo: fn => fn(), useRef: value => ({ current: value }),
   useState: value => [typeof value === 'function' ? value() : value, () => {}] };
 
-test('catalog sends ordered custom-label snapshots and records only after playback acceptance', () => {
+for (const showNotice of [false, true]) test(`catalog playback, missing-voice notice ${showNotice ? 'shown' : 'hidden'}`, () => {
   const plays = [], completions = [], selected = []; let stops = 0, clears = 0, homes = 0, retries = 0;
-  let voiceReady = true;
+  let voiceReady = true, speechError = '';
   const Grid = placeholder('Grid'), Header = placeholder('Header'), Settings = placeholder('Settings');
   const cards = [{ id: 'a', name: 'Ahihi', path: 'custom-images/a.jpg', sourceType: 'custom' },
     { id: 'b', name: 'mau makan', path: 'builtin/b.png', sourceType: 'builtin' }];
@@ -42,11 +42,11 @@ test('catalog sends ordered custom-label snapshots and records only after playba
     '../../catalog/images': { resolveAssetImage: card => card.path }, '../AuthForm': { Action: placeholder('Action') },
     '../../activity/usePecsActivity': { usePecsActivity: () => ({ error: '', select: item => selected.push(item),
       complete: items => completions.push(items), clear: () => { clears++; } }) },
-    '../../speech/useSentenceSpeech': { useSentenceSpeech: () => ({ state: { status: 'ready', selectedId: voiceReady ? 'id-device' : null, error: '' },
+    '../../speech/useSentenceSpeech': { useSentenceSpeech: () => ({ state: { status: 'ready', selectedId: voiceReady ? 'id-device' : null, error: speechError },
       busy: false, play: (text, accepted) => plays.push({ text, accepted }), stop: async () => { stops++; },
       refresh: () => { retries++; }, chooseVoice() {} }) },
     './SpeechSettings': { SpeechSettings: Settings },
-    '../../speech/config': { SHOW_SPEECH_SETTINGS: false },
+    '../../speech/config': { SHOW_SPEECH_SETTINGS: false, SHOW_MISSING_VOICE_NOTICE: showNotice },
   });
   const tree = nodes(PecsCommunicationScreen({ accountId: 'account-a' }));
   const grid = tree.find(n => n.type === Grid).props, header = tree.find(n => n.type === Header).props;
@@ -63,11 +63,21 @@ test('catalog sends ordered custom-label snapshots and records only after playba
   header.onClearStrip(); header.onGoHome();
   assert.equal(stops, 2); assert.equal(clears, 1); assert.equal(homes, 1);
   header.onSpeakSentence(); assert.equal(plays.length, 1);
+  speechError = 'Suara gagal diputar.';
+  const alerts = root => root.filter(n => n.props?.accessibilityRole === 'alert').map(n => n.props.children);
+  assert.deepEqual(alerts(nodes(PecsCommunicationScreen({ accountId: 'account-a' }))), [speechError]);
   voiceReady = false;
   const missingVoice = nodes(PecsCommunicationScreen({ accountId: 'account-a' }));
   assert.equal(missingVoice.find(n => n.type === Settings), undefined);
-  missingVoice.find(n => n.props?.title === 'Coba lagi suara').props.onPress();
-  assert.equal(retries, 1);
+  const retry = missingVoice.find(n => n.props?.title === 'Coba lagi suara');
+  assert.equal(!!retry, showNotice);
+  assert.equal(missingVoice.some(n => String(n.props?.children).includes('Suara Indonesia belum tersedia')), showNotice);
+  if (retry) { retry.props.onPress(); assert.equal(retries, 1); }
+  const before = retries;
+  missingVoice.find(n => n.type === Grid).props.onSelectCard(grid.cards[0]);
+  missingVoice.find(n => n.type === Header).props.onSpeakSentence();
+  assert.equal(retries, showNotice ? before + 1 : before);
+  assert.equal(plays.length, showNotice ? 1 : 2); assert.equal(completions.length, 1);
 });
 
 test('speaker is disabled for empty/busy strips while clear and home remain available', () => {

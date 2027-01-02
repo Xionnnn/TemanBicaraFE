@@ -1,5 +1,13 @@
 # Activity Events and Playback
 
+## Temporary testing behavior, December 31, 2026
+
+While `SHOW_MISSING_VOICE_NOTICE = false`, a sentence submitted without an available
+Indonesian voice is accepted, shown as being read silently, and recorded as
+`message_completed`. The user approved this for testing. Repetition rules are
+unchanged, and these events synchronize like any other. Setting the flag to `true`
+restores the rule that a request without a voice creates no completion.
+
 ## Expo Speech implementation, December 9, 2026
 
 The catalog now uses Expo Speech with an explicitly selected Indonesian device

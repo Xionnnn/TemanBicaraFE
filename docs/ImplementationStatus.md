@@ -119,6 +119,11 @@ selection/switching, confirmation identity and gallery draft retention. Native
 Android visual rendering remains a device check; no storage/API/dependency change
 was introduced.
 
+December 31, 2026 missing-voice notice: temporarily hidden with
+SHOW_MISSING_VOICE_NOTICE=false. This supersedes the guidance/retry display
+described below. The speaker shows its normal playback states silently and records
+message_completed under the usual rules; playback failures with an available voice still show an error.
+
 December 10, 2026 voice settings visibility: the catalog hides the voice settings
 button and panel behind SHOW_SPEECH_SETTINGS=false while preserving their code.
 Automatic-only mode uses the first runtime Indonesian entry and ignores existing

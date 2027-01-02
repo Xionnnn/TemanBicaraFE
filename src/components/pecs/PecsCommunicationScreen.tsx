@@ -15,7 +15,7 @@ import type { HistoryItem } from '../../activity/historyStore';
 import type { PecsCard, SentenceItem } from './types';
 import { useSentenceSpeech } from '../../speech/useSentenceSpeech';
 import { SpeechSettings } from './SpeechSettings';
-import { SHOW_SPEECH_SETTINGS } from '../../speech/config';
+import { SHOW_MISSING_VOICE_NOTICE, SHOW_SPEECH_SETTINGS } from '../../speech/config';
 
 export function PecsCommunicationScreen({ accountId }: { accountId: string }) {
   const router = useRouter();
@@ -71,7 +71,7 @@ export function PecsCommunicationScreen({ accountId }: { accountId: string }) {
   const handleSpeakSentence = () => {
     const items = sentence.current;
     if (!items.length) return;
-    if (!speech.state.selectedId) {
+    if (!speech.state.selectedId && (SHOW_MISSING_VOICE_NOTICE || SHOW_SPEECH_SETTINGS)) {
       if (SHOW_SPEECH_SETTINGS) setSettingsVisible(true);
       else void speech.refresh();
       return;
@@ -105,7 +105,7 @@ export function PecsCommunicationScreen({ accountId }: { accountId: string }) {
             <Text style={styles.settingsText}>Atur suara</Text>
           </Pressable>
         </View>}
-        {!SHOW_SPEECH_SETTINGS && !speech.busy && !speech.state.selectedId && <View style={{ padding: 12, gap: 8 }}>
+        {SHOW_MISSING_VOICE_NOTICE && !SHOW_SPEECH_SETTINGS && !speech.busy && !speech.state.selectedId && <View style={{ padding: 12, gap: 8 }}>
           <Text style={styles.activityError}>Suara Indonesia belum tersedia. Pasang data suara Bahasa Indonesia
             melalui pengaturan Teks ke ucapan di perangkat, lalu coba lagi.</Text>
           <Action title="Coba lagi suara" onPress={() => { void speech.refresh(); }} />

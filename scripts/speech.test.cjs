@@ -124,6 +124,33 @@ test('when the selected voice disappears, playback uses the first remaining Indo
   assert.equal(f.controller.getSnapshot().selectedId, replacement.identifier);
 });
 
+for (const failing of [false, true]) test(`without a voice, silent mode shows normal playback states (voice list ${failing ? 'fails' : 'empty'})`, async t => {
+  let accepted = 0;
+  const calls = [];
+  const engine = { maxLength: 4000, stop: async () => {}, speak: text => calls.push(text),
+    voices: async () => { if (failing) throw Error('engine'); return [english]; } };
+  const f = await fixture(t, { engine, automaticVoice: true, silentWithoutVoice: true });
+  const seen = []; f.controller.subscribe(() => seen.push(f.controller.getSnapshot()));
+  assert.equal(f.controller.getSnapshot().status, 'ready'); assert.equal(f.controller.getSnapshot().error, '');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const accept = () => { accepted++; };
+  assert.equal(f.controller.play('Saya mau makan', accept), true); await tick();
+  assert.equal(f.controller.getSnapshot().status, 'speaking');
+  assert.equal(f.controller.getSnapshot().text, 'Saya mau makan');
+  assert.equal(f.controller.play('Other', accept), false);
+  assert.equal(accepted, 1);
+  t.mock.timers.tick(14 * 140);
+  assert.deepEqual(seen.map(state => state.status), ['starting', 'speaking', 'ready']);
+  assert.ok(seen.every(state => state.error === ''));
+  f.controller.play('Saya', accept); await tick();
+  await f.controller.cancel(); assert.equal(f.controller.getSnapshot().status, 'ready');
+  const count = seen.length; t.mock.timers.tick(60000); assert.equal(seen.length, count);
+  assert.equal(accepted, 2); assert.equal(calls.length, 0);
+  engine.voices = async () => [voice];
+  f.controller.play('Halo', accept); await tick();
+  assert.deepEqual(calls, ['Halo']); assert.equal(accepted, 3);
+});
+
 test('one accepted sentence blocks extra taps until done; unchanged replay can speak again', async t => {
   const f = await fixture(t); let accepted = 0;
   assert.equal(f.controller.play('Saya mau makan makan', () => { accepted++; }), true);

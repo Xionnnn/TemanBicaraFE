@@ -14,7 +14,7 @@ and press the speaker directly. If no Indonesian voice is listed, open Android
 Settings, search for **Text-to-speech**
 or **Teks ke ucapan**, select an engine, and install Indonesian voice data if
 required. Downloading that data may need internet once. Return to the application
-and press **Coba lagi suara**. No personal recording is needed.
+and press the speaker again. No personal recording is needed.
 
 When settings are enabled, manual voice choices are saved in the active account's
 `app_metadata` as `speech.voice.v1`. This preference is preserved but not read in
@@ -45,8 +45,11 @@ names, quality labels and successful online playback do not prove offline suppor
   its owner and work queue. Preference loading/saving is independent of audio;
   selection remains usable during slow or failed storage.
 - `SpeechSettings` retains selection, explicit preview, reload, stop and close,
-  behind the disabled visibility flag. The catalog shows setup guidance/retry
-  only when no Indonesian voice is available.
+  behind the disabled visibility flag. Missing-voice guidance, retry and setup
+  errors are temporarily hidden by `SHOW_MISSING_VOICE_NOTICE = false`. Without an
+  Indonesian voice, pressing the speaker checks for a voice again. If there is still
+  none, the usual preparation/reading states run for an estimated duration with no
+  audio, and the sentence is recorded as `message_completed` under the usual rules.
   The catalog displays preparation/playback/error states using native callbacks.
   The speaker ignores taps during preparation/playback; card composition remains
   available. Single-card edits do not alter audio already submitted.
@@ -97,7 +100,7 @@ npx expo export --platform android --output-dir .expo/tts-verification
 2. Enter the catalog and confirm the speaker works with the first available
    Indonesian voice, with no voice-settings button or panel. Existing manual
    preferences must not change the automatic voice. If no voice is available,
-   verify the setup guidance and **Coba lagi suara** action.
+   verify that no notice appears and the speaker shows the normal playback states silently.
 3. Compose **Saya mau makan**, repeat cards, and try custom labels including
    **Ahihi**, names, abbreviations, numbers and several-word labels. Confirm order,
    intelligibility and absence of crashes. Unusual words may have imperfect pronunciation.

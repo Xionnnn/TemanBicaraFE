@@ -7,7 +7,7 @@ import { withDatabase } from '../database/workQueue';
 import { createExpoSpeechEngine } from './expoSpeechEngine';
 import { PlaybackController } from './PlaybackController';
 import { readVoicePreference, saveVoicePreference } from './voicePreference';
-import { SHOW_SPEECH_SETTINGS } from './config';
+import { SHOW_MISSING_VOICE_NOTICE, SHOW_SPEECH_SETTINGS } from './config';
 
 const engine = createExpoSpeechEngine(Speech);
 
@@ -15,6 +15,7 @@ export function useSentenceSpeech(accountId: string) {
   const { controller } = useAuth();
   const focused = useRef(false);
   const playback = useMemo(() => new PlaybackController({ engine, automaticVoice: !SHOW_SPEECH_SETTINGS,
+    silentWithoutVoice: !SHOW_MISSING_VOICE_NOTICE && !SHOW_SPEECH_SETTINGS,
     eligible: () => AppState.currentState === 'active'
       && controller.getSnapshot().phase === 'signedIn' && controller.getSnapshot().account?.id === accountId,
     readVoice: () => controller.withAccount(accountId, storage => withDatabase(storage.database,
