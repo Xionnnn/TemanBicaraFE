@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Teman_Bicara",
+    "name": "TemanBicara",
     "slug": "Teman_Bicara",
     "version": "1.0.0",
     "scheme": "temanbicara",
@@ -13,7 +13,7 @@
     "android": {
       "package": "com.temanbicara.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
